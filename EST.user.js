@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.5.11
+// @version      1.6.0
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
 // @supportURL   https://github.com/Sinusis/EST/issues
@@ -11,6 +11,8 @@
 // @grant        GM_addStyle
 // @grant        GM_setValue
 // @grant        GM_getValue
+// @grant        GM_deleteValue
+// @grant        unsafeWindow
 // @run-at       document-end
 // ==/UserScript==
 
@@ -244,9 +246,137 @@
         }
     }
 
+    class NotificationSound {
+        constructor() {
+            this.moduleEnabled = GM_getValue('est_module_custom_sound_enabled', true) !== false;
+            this.replaceEnabled = GM_getValue('hde_custom_sound_enabled_v2', true) !== false;
+            this.sound = GM_getValue('hde_custom_sound_v2', '');
+            this.name = GM_getValue('hde_custom_sound_name_v2', '');
+            this.volume = Math.max(0, Math.min(1, Number(GM_getValue('hde_custom_sound_volume_v2', 0.7)) || 0));
+            this.context = null;
+            this.buffer = null;
+            this.installInterceptor();
+        }
+
+        installInterceptor() {
+            const mediaPrototype = (typeof unsafeWindow !== 'undefined' ? unsafeWindow : window).HTMLMediaElement?.prototype;
+            if (!mediaPrototype || mediaPrototype.__estSoundPatched) return;
+            const originalPlay = mediaPrototype.play;
+            mediaPrototype.play = function (...args) {
+                const src = [this.src, this.currentSrc, this.getAttribute('src')].filter(Boolean).join(' ');
+                if (sound.moduleEnabled && sound.replaceEnabled && sound.sound && src.includes('exquisite.868b4dd1.ogg')) {
+                    document.dispatchEvent(new Event('est-custom-sound-play'));
+                    return Promise.resolve();
+                }
+                return originalPlay.apply(this, args);
+            };
+            mediaPrototype.__estSoundPatched = true;
+            document.addEventListener('est-custom-sound-play', () => this.play());
+        }
+
+        setModuleEnabled(enabled) {
+            this.moduleEnabled = enabled;
+            GM_setValue('est_module_custom_sound_enabled', enabled);
+        }
+
+        bindSettings(page) {
+            const file = page.querySelector('#est-sound-file');
+            const status = page.querySelector('[data-est-sound-status]');
+            const replace = page.querySelector('[data-est-sound-replace]');
+            const volume = page.querySelector('[data-est-volume]');
+            const volumeNumber = page.querySelector('[data-est-volume-number]');
+            const showStatus = text => { status.textContent = text; };
+            const refreshStatus = () => showStatus(this.name ? `Выбран файл: ${this.name}` : 'Файл не выбран');
+
+            replace.checked = this.replaceEnabled;
+            volume.value = String(this.volume);
+            volumeNumber.textContent = `${Math.round(this.volume * 100)}%`;
+            refreshStatus();
+            page.querySelector('[data-est-sound-select]').addEventListener('click', () => file.click());
+            file.addEventListener('change', () => {
+                const audioFile = file.files?.[0];
+                if (!audioFile) return;
+                if (audioFile.size > 8 * 1024 * 1024) {
+                    showStatus('Файл должен быть меньше 8 МБ');
+                    file.value = '';
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onerror = () => showStatus('Не удалось прочитать файл');
+                reader.onload = () => {
+                    this.sound = String(reader.result || '');
+                    this.name = audioFile.name;
+                    this.buffer = null;
+                    GM_setValue('hde_custom_sound_v2', this.sound);
+                    GM_setValue('hde_custom_sound_name_v2', this.name);
+                    refreshStatus();
+                    this.play();
+                };
+                reader.readAsDataURL(audioFile);
+            });
+            replace.addEventListener('change', () => {
+                this.replaceEnabled = replace.checked;
+                GM_setValue('hde_custom_sound_enabled_v2', this.replaceEnabled);
+            });
+            volume.addEventListener('input', () => {
+                this.volume = Number(volume.value);
+                volumeNumber.textContent = `${Math.round(this.volume * 100)}%`;
+                GM_setValue('hde_custom_sound_volume_v2', this.volume);
+            });
+            page.querySelector('[data-est-sound-test]').addEventListener('click', async () => {
+                if (!this.sound) return showStatus('Сначала выбери аудиофайл');
+                if (await this.play()) showStatus(`Проверка: ${this.name || 'свой звук'}`);
+                else showStatus('Не удалось воспроизвести файл');
+            });
+            page.querySelector('[data-est-sound-reset]').addEventListener('click', () => {
+                this.sound = '';
+                this.name = '';
+                this.buffer = null;
+                this.replaceEnabled = false;
+                replace.checked = false;
+                file.value = '';
+                GM_deleteValue('hde_custom_sound_v2');
+                GM_deleteValue('hde_custom_sound_name_v2');
+                GM_setValue('hde_custom_sound_enabled_v2', false);
+                showStatus('Восстановлен стандартный звук Eddy');
+            });
+        }
+
+        async play() {
+            if (!this.sound) return false;
+            try {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContextClass) return false;
+                this.context ||= new AudioContextClass();
+                if (this.context.state === 'suspended') await this.context.resume();
+                if (!this.buffer) {
+                    const encoded = this.sound.slice(this.sound.indexOf(',') + 1);
+                    const binary = atob(encoded);
+                    const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+                    this.buffer = await this.context.decodeAudioData(bytes.buffer.slice(0));
+                }
+                const source = this.context.createBufferSource();
+                const gain = this.context.createGain();
+                source.buffer = this.buffer;
+                gain.gain.value = this.volume;
+                source.connect(gain);
+                gain.connect(this.context.destination);
+                source.start();
+                return true;
+            } catch (error) {
+                console.error('[EST Sound]', error);
+                this.buffer = null;
+                return false;
+            }
+        }
+    }
+
+    const sound = new NotificationSound();
+
     class SettingsPage {
-        constructor(hotbar) {
+        constructor(hotbar, sound) {
             this.hotbar = hotbar;
+            this.sound = sound;
             this.observeMenu();
             document.addEventListener('click', event => {
                 const link = event.target instanceof Element && event.target.closest('[data-est-settings]');
@@ -305,8 +435,32 @@
                             <span class="est-settings-module-name">Хотбар эмодзи</span>
                             <input class="est-settings-toggle" type="checkbox" role="switch" aria-label="Хотбар эмодзи" data-est-hotbar>
                         </label>
+                        <div class="est-settings-module-block">
+                            <label class="est-settings-module">
+                                <span class="est-settings-module-name">Звук уведомлений</span>
+                                <input class="est-settings-toggle" type="checkbox" role="switch" aria-label="Звук уведомлений" data-est-sound>
+                            </label>
+                            <div class="est-settings-module-options" data-est-sound-options hidden>
+                                <label class="est-settings-option-label" for="est-sound-file">Звук новой заявки</label>
+                                <div class="est-settings-audio-actions">
+                                    <input type="file" id="est-sound-file" accept="audio/*,.mp3,.wav,.ogg,.m4a" hidden>
+                                    <button type="button" class="est-settings-button" data-est-sound-select>Выбрать файл</button>
+                                    <button type="button" class="est-settings-button" data-est-sound-test>Проверить</button>
+                                </div>
+                                <div class="est-settings-sound-status" data-est-sound-status></div>
+                                <label class="est-settings-inline-toggle">
+                                    <input type="checkbox" data-est-sound-replace>
+                                    <span>Заменять стандартный звук</span>
+                                </label>
+                                <label class="est-settings-volume">
+                                    <span>Громкость <span data-est-volume-number></span></span>
+                                    <input type="range" min="0" max="1" step="0.05" data-est-volume>
+                                </label>
+                                <button type="button" class="est-settings-reset" data-est-sound-reset>Вернуть стандартный звук</button>
+                            </div>
+                        </div>
                     </section>
-                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.5.11</footer>
+                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.6.0</footer>
                 </div>`;
             GM_addStyle(`
                 .est-settings-page { position: fixed; z-index: 2147483000; top: 0; left: 294px; right: 0; bottom: 0; box-sizing: border-box; border-left: 1px solid #e4e7ed; overflow: auto; background: #fff; color: #303133; font: 14px/1.5 'Helvetica Neue',Helvetica,Arial,sans-serif; }
@@ -318,11 +472,23 @@
                 .est-settings-modules { border: 1px solid #dcdfe6; border-radius: 4px; background: #fff; padding: 0 10px; }
                 .est-settings-module { min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 16px; color: #606266; cursor: pointer; }
                 .est-settings-module-name { flex: 1; }
+                .est-settings-module-block { border-top: 1px solid #e7e8e9; }
                 .est-settings-toggle { appearance: none; position: relative; flex: none; width: 40px; height: 20px; margin: 0; border: 0; border-radius: 10px; background: #dcdfe6; cursor: pointer; transition: background .2s; }
                 .est-settings-toggle::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .2s; }
                 .est-settings-toggle:checked { background: #23869b; }
                 .est-settings-toggle:checked::after { transform: translateX(20px); }
                 .est-settings-toggle:focus-visible { outline: 2px solid #23869b; outline-offset: 2px; }
+                .est-settings-module-options { padding: 0 0 14px; color: #606266; font-size: 13px; }
+                .est-settings-module-options[hidden] { display: none; }
+                .est-settings-option-label { display: block; margin: 0 0 6px; }
+                .est-settings-audio-actions { display: flex; gap: 8px; }
+                .est-settings-button, .est-settings-reset { min-height: 28px; padding: 4px 9px; border: 1px solid #dcdfe6; border-radius: 4px; background: #fff; color: #606266; font: inherit; cursor: pointer; }
+                .est-settings-button:hover, .est-settings-reset:hover { border-color: #23869b; color: #23869b; }
+                .est-settings-sound-status { min-height: 18px; margin-top: 5px; color: #909399; font-size: 12px; overflow-wrap: anywhere; }
+                .est-settings-inline-toggle { display: flex; align-items: center; gap: 7px; margin-top: 7px; cursor: pointer; }
+                .est-settings-volume { display: grid; gap: 3px; margin-top: 9px; }
+                .est-settings-volume input { width: 100%; accent-color: #23869b; }
+                .est-settings-reset { margin-top: 10px; }
                 .est-settings-footer { margin-top: 12px; color: #909399; font-size: 12px; }
                 @media (max-width: 760px) { .est-settings-page { left: 64px; } .est-settings-header { align-items: flex-start; flex-direction: column; gap: 10px; } .est-settings-shell { margin: 20px auto; } }
             `);
@@ -330,6 +496,15 @@
             const checkbox = page.querySelector('[data-est-hotbar]');
             checkbox.checked = this.hotbar.enabled;
             checkbox.addEventListener('change', () => this.hotbar.setEnabled(checkbox.checked));
+            const soundToggle = page.querySelector('[data-est-sound]');
+            const soundOptions = page.querySelector('[data-est-sound-options]');
+            soundToggle.checked = this.sound.moduleEnabled;
+            soundOptions.hidden = !soundToggle.checked;
+            soundToggle.addEventListener('change', () => {
+                this.sound.setModuleEnabled(soundToggle.checked);
+                soundOptions.hidden = !soundToggle.checked;
+            });
+            this.sound.bindSettings(page);
             document.body.append(page);
             this.page = page;
         }
@@ -341,5 +516,5 @@
     }
 
     const hotbar = new EmojiHotbar();
-    new SettingsPage(hotbar);
+    new SettingsPage(hotbar, sound);
 })();
