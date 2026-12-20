@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.7.13
+// @version      1.7.14
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
 // @supportURL   https://github.com/Sinusis/EST/issues
@@ -249,7 +249,6 @@
     class NotificationSound {
         constructor() {
             this.moduleEnabled = GM_getValue('est_module_custom_sound_enabled', true) !== false;
-            this.replaceEnabled = GM_getValue('hde_custom_sound_enabled_v2', true) !== false;
             this.sound = GM_getValue('hde_custom_sound_v2', '');
             this.name = GM_getValue('hde_custom_sound_name_v2', '');
             this.volume = Math.max(0, Math.min(1, Number(GM_getValue('hde_custom_sound_volume_v2', 0.7)) || 0));
@@ -264,8 +263,8 @@
             const originalPlay = mediaPrototype.play;
             mediaPrototype.play = function (...args) {
                 const src = [this.src, this.currentSrc, this.getAttribute('src')].filter(Boolean).join(' ');
-                const isNotification = /exquisite(?:\.[a-f0-9]{8,})?\.ogg(?:[?#]|$)/i.test(src);
-                if (sound.moduleEnabled && sound.replaceEnabled && sound.sound && isNotification) {
+                const isNotification = /exquisite(?:\.[a-z0-9_-]+)?\.ogg(?:[?#]|$)/i.test(src);
+                if (sound.moduleEnabled && sound.sound && isNotification) {
                     document.dispatchEvent(new Event('est-custom-sound-play'));
                     return Promise.resolve();
                 }
@@ -283,13 +282,11 @@
         bindSettings(page) {
             const file = page.querySelector('#est-sound-file');
             const status = page.querySelector('[data-est-sound-status]');
-            const replace = page.querySelector('[data-est-sound-replace]');
             const volume = page.querySelector('[data-est-volume]');
             const volumeNumber = page.querySelector('[data-est-volume-number]');
             const showStatus = text => { status.textContent = text; };
             const refreshStatus = () => showStatus(this.name ? `Выбран файл: ${this.name}` : 'Файл не выбран');
 
-            replace.checked = this.replaceEnabled;
             volume.value = String(this.volume);
             volumeNumber.textContent = `${Math.round(this.volume * 100)}%`;
             refreshStatus();
@@ -315,10 +312,6 @@
                 };
                 reader.readAsDataURL(audioFile);
             });
-            replace.addEventListener('change', () => {
-                this.replaceEnabled = replace.checked;
-                GM_setValue('hde_custom_sound_enabled_v2', this.replaceEnabled);
-            });
             volume.addEventListener('input', () => {
                 this.volume = Number(volume.value);
                 volumeNumber.textContent = `${Math.round(this.volume * 100)}%`;
@@ -333,12 +326,10 @@
                 this.sound = '';
                 this.name = '';
                 this.buffer = null;
-                this.replaceEnabled = false;
-                replace.checked = false;
                 file.value = '';
                 GM_deleteValue('hde_custom_sound_v2');
                 GM_deleteValue('hde_custom_sound_name_v2');
-                GM_setValue('hde_custom_sound_enabled_v2', false);
+                GM_deleteValue('hde_custom_sound_enabled_v2');
                 showStatus('Восстановлен стандартный звук Eddy');
             });
         }
@@ -667,17 +658,13 @@
                                 <input class="est-settings-toggle" type="checkbox" role="switch" aria-label="Звук уведомлений" data-est-sound>
                             </label>
                             <div class="est-settings-module-options" data-est-sound-options hidden>
-                                <label class="est-settings-option-label" for="est-sound-file">Звук новой заявки</label>
+                                <label class="est-settings-option-label" for="est-sound-file">Звук уведомлений сайта</label>
                                 <div class="est-settings-audio-actions">
                                     <input type="file" id="est-sound-file" accept="audio/*,.mp3,.wav,.ogg,.m4a" hidden>
                                     <button type="button" class="est-settings-button" data-est-sound-select>Выбрать файл</button>
                                     <button type="button" class="est-settings-button" data-est-sound-test>Проверить</button>
                                 </div>
                                 <div class="est-settings-sound-status" data-est-sound-status></div>
-                                <label class="est-settings-inline-toggle">
-                                    <input type="checkbox" data-est-sound-replace>
-                                    <span>Заменять стандартный звук</span>
-                                </label>
                                 <label class="est-settings-volume">
                                     <span>Громкость <span data-est-volume-number></span></span>
                                     <input type="range" min="0" max="1" step="0.05" data-est-volume>
@@ -701,7 +688,7 @@
                             </div>
                         </div>
                     </section>
-                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.7.13</footer>
+                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.7.14</footer>
                 </div>`;
             GM_addStyle(`
                 .est-settings-page { position: fixed; z-index: 2147483000; top: 0; left: 294px; right: 0; bottom: 0; box-sizing: border-box; border-left: 1px solid #e4e7ed; overflow: auto; background: #fff; color: #303133; font: 14px/1.5 'Helvetica Neue',Helvetica,Arial,sans-serif; }
@@ -726,7 +713,6 @@
                 .est-settings-button, .est-settings-reset { min-height: 28px; padding: 4px 9px; border: 1px solid #dcdfe6; border-radius: 4px; background: #fff; color: #606266; font: inherit; cursor: pointer; }
                 .est-settings-button:hover, .est-settings-reset:hover { border-color: #23869b; color: #23869b; }
                 .est-settings-sound-status { min-height: 18px; margin-top: 5px; color: #909399; font-size: 12px; overflow-wrap: anywhere; }
-                .est-settings-inline-toggle { display: flex; align-items: center; gap: 7px; margin-top: 7px; cursor: pointer; }
                 .est-settings-volume { display: grid; gap: 3px; margin-top: 9px; }
                 .est-settings-volume input { width: 100%; accent-color: #23869b; }
                 .est-settings-reset { margin-top: 10px; }
