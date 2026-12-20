@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.5.2
+// @version      1.5.3
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
 // @supportURL   https://github.com/Sinusis/EST/issues
@@ -287,31 +287,30 @@
                         <h1 id="est-settings-title">Настройки Eddy Support Toolkit</h1>
                     </header>
                     <p class="est-settings-intro">Включай нужные модули. Их настройки сохраняются в Tampermonkey.</p>
-                    <section class="est-settings-card">
-                        <div>
-                            <h2>Хотбар эмодзи</h2>
-                            <p>Панель эмодзи в редакторе ответа на заявку.</p>
-                        </div>
-                        <label class="est-settings-switch">
-                            <input type="checkbox" data-est-hotbar>
-                            <span>Включён</span>
+                    <section class="est-settings-modules" aria-label="Модули">
+                        <label class="est-settings-module">
+                            <span class="est-settings-module-name">Хотбар эмодзи</span>
+                            <input class="est-settings-toggle" type="checkbox" role="switch" aria-label="Хотбар эмодзи" data-est-hotbar>
                         </label>
                     </section>
-                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.5.2</footer>
+                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.5.3</footer>
                 </div>`;
             GM_addStyle(`
-                .est-settings-page { position: fixed; z-index: 1000; top: 0; left: 294px; right: 0; bottom: 0; box-sizing: border-box; border-left: 1px solid #dfe3e8; overflow: auto; background: #fff; color: #303133; font: 14px/1.5 Arial,sans-serif; }
-                .est-settings-shell { width: min(760px, calc(100% - 32px)); margin: 40px auto; }
-                .est-settings-header { display: flex; align-items: center; gap: 20px; border-bottom: 1px solid #dcdfe6; padding-bottom: 18px; }
-                .est-settings-header h1 { margin: 0; font-size: 24px; font-weight: 600; }
-                .est-settings-back { padding: 8px 12px; border: 1px solid #dcdfe6; border-radius: 6px; background: #fff; cursor: pointer; }
-                .est-settings-intro { color: #606266; margin: 20px 0; }
-                .est-settings-card { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 20px; border: 1px solid #dcdfe6; border-radius: 8px; background: #fff; }
-                .est-settings-card h2 { margin: 0 0 4px; font-size: 17px; }
-                .est-settings-card p { margin: 0; color: #606266; }
-                .est-settings-switch { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
-                .est-settings-switch input { width: 18px; height: 18px; }
-                .est-settings-footer { margin-top: 24px; color: #909399; font-size: 12px; }
+                .est-settings-page { position: fixed; z-index: 1000; top: 0; left: 294px; right: 0; bottom: 0; box-sizing: border-box; border-left: 1px solid #e4e7ed; overflow: auto; background: #fff; color: #303133; font: 14px/1.5 'Helvetica Neue',Helvetica,Arial,sans-serif; }
+                .est-settings-shell { width: min(500px, calc(100% - 32px)); margin: 8px 29px; }
+                .est-settings-header { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; }
+                .est-settings-header h1 { margin: 0; font-size: 18px; font-weight: 400; }
+                .est-settings-back { padding: 5px 9px; border: 1px solid #dcdfe6; border-radius: 4px; background: #fff; color: #606266; cursor: pointer; }
+                .est-settings-intro { display: none; }
+                .est-settings-modules { border: 1px solid #dcdfe6; border-radius: 4px; background: #fff; padding: 0 10px; }
+                .est-settings-module { min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 16px; color: #606266; cursor: pointer; }
+                .est-settings-module-name { flex: 1; }
+                .est-settings-toggle { appearance: none; position: relative; flex: none; width: 40px; height: 20px; margin: 0; border: 0; border-radius: 10px; background: #dcdfe6; cursor: pointer; transition: background .2s; }
+                .est-settings-toggle::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .2s; }
+                .est-settings-toggle:checked { background: #23869b; }
+                .est-settings-toggle:checked::after { transform: translateX(20px); }
+                .est-settings-toggle:focus-visible { outline: 2px solid #23869b; outline-offset: 2px; }
+                .est-settings-footer { margin-top: 12px; color: #909399; font-size: 12px; }
                 @media (max-width: 760px) { .est-settings-page { left: 64px; } .est-settings-header { align-items: flex-start; flex-direction: column; gap: 10px; } .est-settings-shell { margin: 20px auto; } }
             `);
             page.querySelector('.est-settings-back').addEventListener('click', () => this.close());
