@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.7.12
+// @version      1.7.13
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
 // @supportURL   https://github.com/Sinusis/EST/issues
@@ -13,7 +13,7 @@
 // @grant        GM_getValue
 // @grant        GM_deleteValue
 // @grant        unsafeWindow
-// @run-at       document-end
+// @run-at       document-start
 // ==/UserScript==
 
 (() => {
@@ -264,7 +264,8 @@
             const originalPlay = mediaPrototype.play;
             mediaPrototype.play = function (...args) {
                 const src = [this.src, this.currentSrc, this.getAttribute('src')].filter(Boolean).join(' ');
-                if (sound.moduleEnabled && sound.replaceEnabled && sound.sound && src.includes('exquisite.868b4dd1.ogg')) {
+                const isNotification = /exquisite(?:\.[a-f0-9]{8,})?\.ogg(?:[?#]|$)/i.test(src);
+                if (sound.moduleEnabled && sound.replaceEnabled && sound.sound && isNotification) {
                     document.dispatchEvent(new Event('est-custom-sound-play'));
                     return Promise.resolve();
                 }
@@ -385,8 +386,8 @@
 
         installStyles() {
             GM_addStyle(`
-                td.est-ticket-color-host { position: relative !important; }
-                .est-ticket-color-trigger { appearance: none !important; position: absolute !important; left: -10px !important; top: 50% !important; transform: translateY(-50%) !important; z-index: 2 !important; flex: none !important; box-sizing: border-box !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 18px !important; min-width: 18px !important; height: 18px !important; margin: 0 !important; padding: 0 !important; border: 1px solid #dcdfe6 !important; border-radius: 4px !important; background: #fff !important; cursor: pointer !important; box-shadow: none !important; }
+                .ticket-list-column-title__right.est-ticket-color-title-host { max-width: 108px !important; min-width: max-content !important; flex-shrink: 0 !important; overflow: visible !important; white-space: nowrap !important; }
+                .est-ticket-color-trigger { appearance: none !important; position: static !important; transform: none !important; vertical-align: middle !important; flex: none !important; box-sizing: border-box !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 18px !important; min-width: 18px !important; height: 18px !important; margin: 0 0 0 4px !important; padding: 0 !important; border: 1px solid #dcdfe6 !important; border-radius: 4px !important; background: #fff !important; cursor: pointer !important; box-shadow: none !important; }
                 .est-ticket-color-trigger::before { content: ''; display: block; width: 8px; height: 8px; box-sizing: border-box; border: 1px solid #aeb4bc; border-radius: 50%; background: var(--est-mark-color, transparent); }
                 .est-ticket-color-trigger:hover { border-color: #23869b !important; box-shadow: 0 0 0 2px #23869b22 !important; }
                 .est-ticket-color-trigger[hidden] { display: none !important; }
@@ -420,13 +421,12 @@
                 const id = link?.href.match(/\/ticket\/(\d+)/)?.[1];
                 if (!id) continue;
                 let button = row.querySelector('.est-ticket-color-trigger');
-                // Place it immediately before the priority flag, beside the flag itself.
-                const host = row.children[3];
-                if (!host) continue;
-                if (button?.parentElement && button.parentElement !== host) {
-                    button.parentElement.classList.remove('est-ticket-color-host');
+                const titleRight = row.querySelector('.ticket-list-column-title__right');
+                if (!titleRight) continue;
+                if (button?.parentElement && button.parentElement !== titleRight) {
+                    button.parentElement.classList.remove('est-ticket-color-title-host');
                 }
-                host.classList.add('est-ticket-color-host');
+                titleRight.classList.add('est-ticket-color-title-host');
                 if (!button) {
                     button = document.createElement('button');
                     button.type = 'button';
@@ -441,8 +441,14 @@
                     event.stopPropagation();
                     this.openPopup(button, row, id);
                 };
-                // Keep the square anchored to the cell, outside the priority content flow.
-                if (button.parentElement !== host) host.append(button);
+                const postCount = titleRight?.querySelector('.ticket-list-column-title__post-count');
+                const misplaced = postCount
+                    ? postCount.nextElementSibling !== button
+                    : button.parentElement !== titleRight || button !== titleRight.lastElementChild;
+                if (button.parentElement !== titleRight || misplaced) {
+                    if (postCount) postCount.insertAdjacentElement('afterend', button);
+                    else titleRight.append(button);
+                }
                 if (button.hidden !== !this.enabled) button.hidden = !this.enabled;
                 const markColor = this.assignments[id] || 'transparent';
                 if (button.style.getPropertyValue('--est-mark-color') !== markColor) button.style.setProperty('--est-mark-color', markColor);
@@ -695,7 +701,7 @@
                             </div>
                         </div>
                     </section>
-                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.7.12</footer>
+                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.7.13</footer>
                 </div>`;
             GM_addStyle(`
                 .est-settings-page { position: fixed; z-index: 2147483000; top: 0; left: 294px; right: 0; bottom: 0; box-sizing: border-box; border-left: 1px solid #e4e7ed; overflow: auto; background: #fff; color: #303133; font: 14px/1.5 'Helvetica Neue',Helvetica,Arial,sans-serif; }
@@ -756,7 +762,15 @@
         }
     }
 
-    const hotbar = new EmojiHotbar();
-    const ticketColors = new TicketColorModule();
-    new SettingsPage(hotbar, sound, ticketColors);
+    function initializeToolkit() {
+        const hotbar = new EmojiHotbar();
+        const ticketColors = new TicketColorModule();
+        new SettingsPage(hotbar, sound, ticketColors);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initializeToolkit, { once: true });
+    } else {
+        initializeToolkit();
+    }
 })();
