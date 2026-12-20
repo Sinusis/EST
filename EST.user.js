@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.5.8
+// @version      1.5.9
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
 // @supportURL   https://github.com/Sinusis/EST/issues
@@ -107,7 +107,10 @@
                     display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
                 }
                 .ticket-editor__ckeditor .ck.ck-editor__editable_inline {
-                    border-top: 1px solid #dcdfe6 !important;
+                    box-sizing: border-box !important;
+                    border-width: 1px !important;
+                    border-style: solid !important;
+                    border-top-color: #dcdfe6 !important;
                 }
                 .emoji-hotbar .ticket-editor__emoji-box .el-button {
                     width: 32px !important; height: 32px !important; padding: 0 !important;
@@ -305,7 +308,7 @@
                             <input class="est-settings-toggle" type="checkbox" role="switch" aria-label="Хотбар эмодзи" data-est-hotbar>
                         </label>
                     </section>
-                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.5.8</footer>
+                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.5.9</footer>
                 </div>`;
             GM_addStyle(`
                 .est-settings-page { position: fixed; z-index: 2147483000; top: 0; left: 294px; right: 0; bottom: 0; box-sizing: border-box; border-left: 1px solid #e4e7ed; overflow: auto; background: #fff; color: #303133; font: 14px/1.5 'Helvetica Neue',Helvetica,Arial,sans-serif; }
