@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.3
+// @version      1.5
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
 // @supportURL   https://github.com/Sinusis/EST/issues
@@ -297,10 +297,10 @@
                             <span>Включён</span>
                         </label>
                     </section>
-                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.3</footer>
+                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.4</footer>
                 </div>`;
             GM_addStyle(`
-                .est-settings-page { position: fixed; z-index: 2147483000; top: 14px; left: clamp(230px, 12.2vw, 305px); right: 0; bottom: 0; overflow: auto; background: #fff; color: #303133; font: 14px/1.5 Arial,sans-serif; }
+                .est-settings-page { position: fixed; z-index: 1000; top: 0; left: 294px; right: 0; bottom: 0; overflow: auto; background: #fff; color: #303133; font: 14px/1.5 Arial,sans-serif; }
                 .est-settings-shell { width: min(760px, calc(100% - 32px)); margin: 40px auto; }
                 .est-settings-header { display: flex; align-items: center; gap: 20px; border-bottom: 1px solid #dcdfe6; padding-bottom: 18px; }
                 .est-settings-header h1 { margin: 0; font-size: 24px; font-weight: 600; }
