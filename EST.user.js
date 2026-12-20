@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.7.3
+// @version      1.7.4
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
 // @supportURL   https://github.com/Sinusis/EST/issues
@@ -404,20 +404,26 @@
                 const id = link?.href.match(/\/ticket\/(\d+)/)?.[1];
                 if (!id) continue;
                 let button = row.querySelector('.est-ticket-color-trigger');
+                const host = row.querySelector('.ticket-list-column-title__right') || row.querySelector('.ticket-list-column-title__container');
+                if (!host) continue;
                 if (!button) {
-                    const host = row.querySelector('.ticket-list-column-title__container');
-                    if (!host) continue;
                     button = document.createElement('button');
                     button.type = 'button';
                     button.className = 'est-ticket-color-trigger';
-                    button.title = 'Цветовая метка заявки';
-                    button.setAttribute('aria-label', 'Цветовая метка заявки');
-                    host.append(button);
-                    button.addEventListener('click', event => {
-                        event.preventDefault();
-                        event.stopPropagation();
-                        this.openPopup(button, row, id);
-                    });
+                }
+                button.type = 'button';
+                button.title = 'Цветовая метка заявки';
+                button.setAttribute('aria-label', 'Цветовая метка заявки');
+                button.textContent = '🎨';
+                button.onclick = event => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    this.openPopup(button, row, id);
+                };
+                const count = host.querySelector('.ticket-list-column-title__post-count');
+                if (button.parentElement !== host || (count && button.nextElementSibling !== count)) {
+                    if (count) host.insertBefore(button, count);
+                    else host.append(button);
                 }
                 button.hidden = !this.enabled;
                 button.style.setProperty('--est-mark-color', this.assignments[id] || 'transparent');
@@ -449,13 +455,9 @@
             popup.className = 'est-ticket-color-popup';
             popup.setAttribute('role', 'menu');
             const rect = button.getBoundingClientRect();
-            const listLeft = document.querySelector('.ticket-list')?.getBoundingClientRect().left || 0;
-            const popupWidth = this.colors.length * 26 + 42;
-            let left = rect.left - popupWidth - 8;
-            if (left < listLeft + 8) left = rect.right + 8;
-            if (left + popupWidth > innerWidth - 8) left = Math.max(listLeft + 8, innerWidth - popupWidth - 8);
-            popup.style.left = `${left}px`;
-            popup.style.top = `${Math.max(8, Math.min(innerHeight - 44, rect.top + (rect.height - 36) / 2))}px`;
+            popup.style.visibility = 'hidden';
+            popup.style.left = '0px';
+            popup.style.top = '0px';
             this.colors.forEach(color => {
                 const swatch = document.createElement('button');
                 swatch.type = 'button';
@@ -485,6 +487,19 @@
             });
             popup.append(clear);
             document.body.append(popup);
+            const popupRect = popup.getBoundingClientRect();
+            const gap = 8;
+            const margin = 8;
+            const leftCandidate = rect.left - popupRect.width - gap;
+            const rightCandidate = rect.right + gap;
+            const left = leftCandidate >= margin
+                ? leftCandidate
+                : Math.min(rightCandidate, innerWidth - popupRect.width - margin);
+            const top = Math.max(margin, Math.min(innerHeight - popupRect.height - margin,
+                rect.top + (rect.height - popupRect.height) / 2));
+            popup.style.left = `${Math.max(margin, left)}px`;
+            popup.style.top = `${top}px`;
+            popup.style.visibility = '';
             this.popup = popup;
         }
 
@@ -658,7 +673,7 @@
                             </div>
                         </div>
                     </section>
-                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.7.3</footer>
+                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.7.4</footer>
                 </div>`;
             GM_addStyle(`
                 .est-settings-page { position: fixed; z-index: 2147483000; top: 0; left: 294px; right: 0; bottom: 0; box-sizing: border-box; border-left: 1px solid #e4e7ed; overflow: auto; background: #fff; color: #303133; font: 14px/1.5 'Helvetica Neue',Helvetica,Arial,sans-serif; }
@@ -692,9 +707,9 @@
                 .est-ticket-color-plus { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border: 1px dashed #aeb4bc; border-radius: 4px; background: #fff; color: #606266; font: 20px/18px Arial,sans-serif; cursor: pointer; overflow: hidden; }
                 .est-ticket-color-plus:hover { border-color: #23869b; color: #23869b; }
                 .est-ticket-color-plus input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-                .est-ticket-color-trigger { position: relative; top: auto; right: auto; transform: none; flex: none; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin-left: 4px; padding: 0; border: 1px solid #dcdfe6; border-radius: 4px; background: linear-gradient(135deg, var(--est-mark-color), #fff); color: #606266; font: 13px/1 Arial,sans-serif; cursor: pointer; }
-                .est-ticket-color-trigger::after { content: '▾'; text-shadow: 0 1px #fff; }
-                .est-ticket-color-trigger:hover { border-color: #23869b; color: #23869b; }
+                .est-ticket-color-trigger { appearance: none !important; position: relative !important; top: auto !important; right: auto !important; transform: none !important; flex: none !important; box-sizing: border-box !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 25px !important; height: 22px !important; margin: 0 4px 0 2px !important; padding: 0 !important; border: 1px solid #23869b !important; border-radius: 4px !important; background: linear-gradient(135deg, var(--est-mark-color), #fff) !important; color: #23869b !important; font: 14px/1 Arial,sans-serif !important; cursor: pointer !important; box-shadow: 0 1px 2px #0001 !important; }
+                .est-ticket-color-trigger::after { content: '⌄'; margin-left: 1px; color: #23869b; font: 12px/1 Arial,sans-serif; }
+                .est-ticket-color-trigger:hover { border-color: #176f81 !important; color: #176f81 !important; box-shadow: 0 1px 4px #0002 !important; }
                 .est-ticket-color-trigger[hidden] { display: none; }
                 .est-ticket-color-popup { position: fixed; z-index: 2147483001; display: flex; align-items: center; gap: 6px; padding: 8px; border: 1px solid #dcdfe6; border-radius: 6px; background: #fff; box-shadow: 0 2px 12px #0002; }
                 .est-ticket-color-swatch { flex: none; width: 20px; height: 20px; padding: 0; border: 1px solid #c0c4cc; border-radius: 5px; box-shadow: 0 0 0 2px #fff; outline: 1px solid #dcdfe6; cursor: pointer; }
