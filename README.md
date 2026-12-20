@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/eddydesk-banner.svg" alt="Eddy Support Toolkit — инструменты для HelpDeskEddy" width="100%">
+  <img src="assets/eddydesk-banner.svg?v=2" alt="Eddy Support Toolkit — инструменты для HelpDeskEddy" width="100%">
 
   <h1>Eddy Support Toolkit</h1>
   <p>Неофициальный внутренний userscript для коллег техподдержки DocsInBox.<br>Добавляет инструменты для удобной работы с заявками в HelpDeskEddy.</p>
