@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.5.4
+// @version      1.5.5
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
 // @supportURL   https://github.com/Sinusis/EST/issues
@@ -66,7 +66,6 @@
         start() {
             this.injectStyles();
             this.observeDOM();
-            this.removeNativeEmojiPlugin();
             if (!this.enabled) return;
             this.tryMount();
             if (this.removeClickListener) return;
@@ -134,8 +133,11 @@
 
         observeDOM() {
             this.domObserver ||= new MutationObserver(() => {
-                this.removeNativeEmojiPlugin();
-                if (this.enabled && (!this.panel?.isConnected || !this.editor?.isConnected)) this.tryMount();
+                if (this.enabled) {
+                    if (!this.panel?.isConnected || !this.editor?.isConnected) this.tryMount();
+                } else {
+                    this.removeNativeEmojiPlugin();
+                }
             });
             this.domObserver.observe(document.body, { childList: true, subtree: true });
         }
@@ -299,11 +301,10 @@
                             <input class="est-settings-toggle" type="checkbox" role="switch" aria-label="Хотбар эмодзи" data-est-hotbar>
                         </label>
                     </section>
-                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.5.4</footer>
+                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.5.5</footer>
                 </div>`;
             GM_addStyle(`
-                body.est-settings-open .ticket-editor__plugin_macros { display: none !important; }
-                .est-settings-page { position: fixed; z-index: 1000; top: 0; left: 294px; right: 0; bottom: 0; box-sizing: border-box; border-left: 1px solid #e4e7ed; overflow: auto; background: #fff; color: #303133; font: 14px/1.5 'Helvetica Neue',Helvetica,Arial,sans-serif; }
+                .est-settings-page { position: fixed; z-index: 2147483000; top: 0; left: 294px; right: 0; bottom: 0; box-sizing: border-box; border-left: 1px solid #e4e7ed; overflow: auto; background: #fff; color: #303133; font: 14px/1.5 'Helvetica Neue',Helvetica,Arial,sans-serif; }
                 .est-settings-shell { width: min(500px, calc(100% - 32px)); margin: 8px 29px; }
                 .est-settings-header { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; }
                 .est-settings-header h1 { margin: 0; font-size: 18px; font-weight: 400; }
@@ -324,7 +325,6 @@
             const checkbox = page.querySelector('[data-est-hotbar]');
             checkbox.checked = this.hotbar.enabled;
             checkbox.addEventListener('change', () => this.hotbar.setEnabled(checkbox.checked));
-            document.body.classList.add('est-settings-open');
             document.body.append(page);
             this.page = page;
         }
@@ -332,7 +332,6 @@
         close() {
             this.page?.remove();
             this.page = null;
-            document.body.classList.remove('est-settings-open');
         }
     }
 
