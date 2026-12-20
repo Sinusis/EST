@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.7.14
+// @version      1.7.15
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
 // @supportURL   https://github.com/Sinusis/EST/issues
@@ -383,6 +383,7 @@
                 .est-ticket-color-trigger:hover { border-color: #23869b !important; box-shadow: 0 0 0 2px #23869b22 !important; }
                 .est-ticket-color-trigger[hidden] { display: none !important; }
                 .el-table__body tr.est-ticket-color-marked > td { background-image: linear-gradient(90deg, var(--est-ticket-mark-gradient)) !important; background-size: var(--est-ticket-mark-width) 100% !important; background-position: var(--est-ticket-mark-offset, 0px) 0 !important; background-repeat: no-repeat !important; background-origin: border-box !important; background-clip: border-box !important; }
+                .ticket-tabs .ticket-tabs__tab.est-ticket-color-tab-marked, .ticket-tabs__show-more-popper .ticket-tabs__more-tab.est-ticket-color-tab-marked { background-image: linear-gradient(90deg, var(--est-ticket-tab-gradient)) !important; background-color: transparent !important; }
                 .est-ticket-color-popup { position: fixed !important; z-index: 2147483001 !important; display: flex !important; align-items: center !important; gap: 6px !important; padding: 8px !important; border: 1px solid #dcdfe6 !important; border-radius: 6px !important; background: #fff !important; box-shadow: 0 2px 12px #0002 !important; visibility: visible; }
                 .est-ticket-color-swatch { flex: none !important; width: 20px !important; height: 20px !important; padding: 0 !important; border: 1px solid #c0c4cc !important; border-radius: 5px !important; box-shadow: 0 0 0 2px #fff !important; outline: 1px solid #dcdfe6 !important; cursor: pointer !important; }
                 .est-ticket-color-clear { flex: none !important; width: 20px !important; height: 20px !important; padding: 0 !important; border: 1px solid #dcdfe6 !important; border-radius: 4px !important; background: #fff !important; color: #606266 !important; font-size: 16px !important; line-height: 16px !important; cursor: pointer !important; }
@@ -445,6 +446,40 @@
                 if (button.style.getPropertyValue('--est-mark-color') !== markColor) button.style.setProperty('--est-mark-color', markColor);
                 this.applyRow(row, id);
             }
+            this.renderTabs();
+        }
+
+        renderTabs() {
+            const roots = document.querySelectorAll('.ticket-topbar__tabs .ticket-tabs, .ticket-tabs');
+            const root = Array.from(roots).find(element => Array.isArray(element.__vue__?.ticketTabs));
+            const vm = root?.__vue__;
+            if (!vm) return;
+
+            const paintTab = (element, tab) => {
+                if (!element || !tab || tab.type !== 'ticket') {
+                    element?.classList.remove('est-ticket-color-tab-marked');
+                    element?.style.removeProperty('--est-ticket-tab-gradient');
+                    return;
+                }
+                const color = this.enabled ? this.assignments[String(tab.id)] : null;
+                const rgb = color && this.hexToRgb(color);
+                if (!rgb) {
+                    element.classList.remove('est-ticket-color-tab-marked');
+                    element.style.removeProperty('--est-ticket-tab-gradient');
+                    return;
+                }
+                const alpha = this.brightness / 100;
+                element.classList.add('est-ticket-color-tab-marked');
+                element.style.setProperty('--est-ticket-tab-gradient', `rgba(${rgb.r},${rgb.g},${rgb.b},${alpha}) 0%, #fff 100%`);
+            };
+
+            const visibleTabs = Array.isArray(vm.tabsList) ? vm.tabsList : vm.ticketTabs.slice(0, vm.maxTabs);
+            const visibleElements = Array.from(root.children).filter(element => element.classList.contains('ticket-tabs__tab'));
+            visibleElements.forEach((element, index) => paintTab(element, visibleTabs[index]));
+
+            const overflowTabs = Array.isArray(vm.overflowTabs) ? vm.overflowTabs : vm.ticketTabs.slice(visibleTabs.length);
+            const overflowElements = document.querySelectorAll('.ticket-tabs__show-more-popper .ticket-tabs__more-tab');
+            Array.from(overflowElements).forEach((element, index) => paintTab(element, overflowTabs[index]));
         }
 
         applyRow(row, id) {
