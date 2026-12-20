@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.7.8
+// @version      1.7.9
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
 // @supportURL   https://github.com/Sinusis/EST/issues
@@ -379,6 +379,7 @@
             this.colors = GM_getValue('est_ticket_colors_palette', ['#f56c6c', '#e6a23c', '#67c23a', '#409eff', '#9b59b6']);
             this.assignments = GM_getValue('est_ticket_colors_assignments', {});
             this.brightness = Math.max(5, Math.min(60, Number(GM_getValue('est_ticket_colors_brightness', 22)) || 22));
+            this.backgroundSnapshots = new WeakMap();
             this.installStyles();
             this.observe();
         }
@@ -421,10 +422,12 @@
                 const id = link?.href.match(/\/ticket\/(\d+)/)?.[1];
                 if (!id) continue;
                 let button = row.querySelector('.est-ticket-color-trigger');
-                // The second cell holds the ticket-type icon. Keeping the control there
-                // avoids the subject hover preview and the variable-width message count.
-                const host = row.children[1];
+                // Place it between the title count and the priority flag, in its own cell.
+                const host = row.children[3];
                 if (!host) continue;
+                if (button?.parentElement && button.parentElement !== host) {
+                    button.parentElement.classList.remove('est-ticket-color-host');
+                }
                 host.classList.add('est-ticket-color-host');
                 if (!button) {
                     button = document.createElement('button');
@@ -440,7 +443,7 @@
                     event.stopPropagation();
                     this.openPopup(button, row, id);
                 };
-                if (button.parentElement !== host) host.append(button);
+                if (button.parentElement !== host) host.insertBefore(button, host.firstChild);
                 if (button.hidden !== !this.enabled) button.hidden = !this.enabled;
                 const markColor = this.assignments[id] || 'transparent';
                 if (button.style.getPropertyValue('--est-mark-color') !== markColor) button.style.setProperty('--est-mark-color', markColor);
@@ -451,12 +454,27 @@
         applyRow(row, id) {
             const color = this.enabled ? this.assignments[id] : null;
             if (!color) {
+                const snapshot = this.backgroundSnapshots.get(row);
+                if (snapshot) {
+                    for (const [element, declarations] of snapshot) {
+                        for (const [property, value, priority] of declarations) {
+                            if (value) element.style.setProperty(property, value, priority);
+                            else element.style.removeProperty(property);
+                        }
+                    }
+                    this.backgroundSnapshots.delete(row);
+                }
                 row.classList.remove('est-ticket-color-marked');
                 row.style.removeProperty('--est-ticket-mark-gradient');
                 return;
             }
             const rgb = this.hexToRgb(color);
             if (!rgb) return;
+            if (!this.backgroundSnapshots.has(row)) {
+                const properties = ['background', 'background-color', 'background-image', 'background-position', 'background-repeat', 'background-size', 'background-attachment', 'background-origin', 'background-clip'];
+                const elements = [row, ...row.querySelectorAll(':scope > td')];
+                this.backgroundSnapshots.set(row, elements.map(element => [element, properties.map(property => [property, element.style.getPropertyValue(property), element.style.getPropertyPriority(property)])]));
+            }
             const alpha = this.brightness / 100;
             row.classList.add('est-ticket-color-marked');
             row.style.setProperty('--est-ticket-mark-gradient', `rgba(${rgb.r},${rgb.g},${rgb.b},${alpha}) 0%, #fff 100%`);
@@ -686,7 +704,7 @@
                             </div>
                         </div>
                     </section>
-                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.7.8</footer>
+                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.7.9</footer>
                 </div>`;
             GM_addStyle(`
                 .est-settings-page { position: fixed; z-index: 2147483000; top: 0; left: 294px; right: 0; bottom: 0; box-sizing: border-box; border-left: 1px solid #e4e7ed; overflow: auto; background: #fff; color: #303133; font: 14px/1.5 'Helvetica Neue',Helvetica,Arial,sans-serif; }
