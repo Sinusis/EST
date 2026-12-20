@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.7.10
+// @version      1.7.11
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
 // @supportURL   https://github.com/Sinusis/EST/issues
@@ -387,8 +387,10 @@
         installStyles() {
             GM_addStyle(`
                 td.est-ticket-color-host { white-space: nowrap !important; }
-                .est-ticket-color-trigger { appearance: none !important; position: static !important; flex: none !important; vertical-align: middle !important; box-sizing: border-box !important; display: inline-block !important; width: 18px !important; min-width: 18px !important; height: 18px !important; margin: 0 4px 0 0 !important; padding: 0 !important; border: 1px solid #aeb4bc !important; border-radius: 3px !important; background: linear-gradient(135deg, var(--est-mark-color, transparent), #fff) !important; cursor: pointer !important; box-shadow: 0 1px 2px #0001 !important; }
+                .est-ticket-color-trigger { appearance: none !important; position: static !important; flex: none !important; vertical-align: middle !important; box-sizing: border-box !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 20px !important; min-width: 20px !important; height: 20px !important; margin: 0 4px 0 0 !important; padding: 0 !important; border: 1px solid #dcdfe6 !important; border-radius: 4px !important; background: #fff !important; cursor: pointer !important; box-shadow: none !important; }
+                .est-ticket-color-trigger::before { content: ''; display: block; width: 9px; height: 9px; box-sizing: border-box; border: 1px solid #aeb4bc; border-radius: 50%; background: var(--est-mark-color, transparent); }
                 .est-ticket-color-trigger:hover { border-color: #23869b !important; box-shadow: 0 0 0 2px #23869b22 !important; }
+                .est-ticket-color-inline-host { white-space: nowrap !important; }
                 .est-ticket-color-trigger[hidden] { display: none !important; }
                 .est-ticket-color-marked { background-image: linear-gradient(90deg, var(--est-ticket-mark-gradient)) !important; }
                 .el-table__body tr.est-ticket-color-marked > td { background-image: linear-gradient(90deg, var(--est-ticket-mark-gradient)) !important; }
@@ -420,7 +422,7 @@
                 const id = link?.href.match(/\/ticket\/(\d+)/)?.[1];
                 if (!id) continue;
                 let button = row.querySelector('.est-ticket-color-trigger');
-                // Place it between the title count and the priority flag, in its own cell.
+                // Place it immediately before the priority flag, beside the flag itself.
                 const host = row.children[3];
                 if (!host) continue;
                 if (button?.parentElement && button.parentElement !== host) {
@@ -441,7 +443,12 @@
                     event.stopPropagation();
                     this.openPopup(button, row, id);
                 };
-                if (button.parentElement !== host) host.insertBefore(button, host.firstChild);
+                const flag = host.querySelector('i[class*="flag"], span[class*="flag"], svg[class*="flag"], .el-icon-flag, .fa-flag');
+                const inlineHost = flag?.parentElement || host.querySelector('.cell') || host;
+                inlineHost.classList.add('est-ticket-color-inline-host');
+                if (button.parentElement !== inlineHost || (flag && button.nextElementSibling !== flag)) {
+                    inlineHost.insertBefore(button, flag || inlineHost.firstChild);
+                }
                 if (button.hidden !== !this.enabled) button.hidden = !this.enabled;
                 const markColor = this.assignments[id] || 'transparent';
                 if (button.style.getPropertyValue('--est-mark-color') !== markColor) button.style.setProperty('--est-mark-color', markColor);
@@ -702,7 +709,7 @@
                             </div>
                         </div>
                     </section>
-                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.7.10</footer>
+                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.7.11</footer>
                 </div>`;
             GM_addStyle(`
                 .est-settings-page { position: fixed; z-index: 2147483000; top: 0; left: 294px; right: 0; bottom: 0; box-sizing: border-box; border-left: 1px solid #e4e7ed; overflow: auto; background: #fff; color: #303133; font: 14px/1.5 'Helvetica Neue',Helvetica,Arial,sans-serif; }
