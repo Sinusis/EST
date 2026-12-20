@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.7.0
+// @version      1.7.1
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
 // @supportURL   https://github.com/Sinusis/EST/issues
@@ -405,7 +405,7 @@
                 if (!id) continue;
                 let button = row.querySelector('.est-ticket-color-trigger');
                 if (!button) {
-                    const host = row.querySelector('.ticket-list-column-title__right') || row.querySelector('.ticket-list-column-title .cell');
+                    const host = row.querySelector('td.ticket-list-column-title .cell');
                     if (!host) continue;
                     button = document.createElement('button');
                     button.type = 'button';
@@ -517,6 +517,13 @@
                     });
                     palette.append(swatch);
                 });
+                const add = document.createElement('button');
+                add.type = 'button';
+                add.className = 'est-ticket-color-plus';
+                add.textContent = '+';
+                add.title = 'Добавить цвет';
+                add.addEventListener('click', () => picker.click());
+                palette.append(add);
             };
             toggle.checked = this.enabled;
             options.hidden = !this.enabled;
@@ -638,7 +645,7 @@
                             <div class="est-settings-module-options" data-est-ticket-color-options hidden>
                                 <div>Палитра <span class="est-settings-hint">ЛКМ — выбрать · ПКМ — удалить</span></div>
                                 <div class="est-ticket-settings-palette" data-est-ticket-palette></div>
-                                <label class="est-settings-color-add">Добавить цвет <input type="color" value="#409eff" data-est-ticket-color-picker></label>
+                                <input class="est-ticket-color-picker" type="color" value="#409eff" data-est-ticket-color-picker>
                                 <label class="est-settings-volume">
                                     <span>Яркость подсветки <span data-est-ticket-brightness-value></span></span>
                                     <input type="range" min="5" max="60" step="1" data-est-ticket-brightness>
@@ -646,7 +653,7 @@
                             </div>
                         </div>
                     </section>
-                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.7.0</footer>
+                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.7.1</footer>
                 </div>`;
             GM_addStyle(`
                 .est-settings-page { position: fixed; z-index: 2147483000; top: 0; left: 294px; right: 0; bottom: 0; box-sizing: border-box; border-left: 1px solid #e4e7ed; overflow: auto; background: #fff; color: #303133; font: 14px/1.5 'Helvetica Neue',Helvetica,Arial,sans-serif; }
@@ -677,9 +684,12 @@
                 .est-settings-reset { margin-top: 10px; }
                 .est-settings-hint { color: #909399; font-size: 12px; }
                 .est-ticket-settings-palette { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 7px; }
-                .est-settings-color-add { display: inline-flex; align-items: center; gap: 8px; margin-top: 9px; }
-                .est-settings-color-add input { width: 30px; height: 24px; padding: 1px; border: 1px solid #dcdfe6; border-radius: 4px; background: #fff; cursor: pointer; }
-                .est-ticket-color-trigger { display: inline-block; vertical-align: middle; width: 14px; height: 14px; margin-left: 5px; padding: 0; border: 1px solid #c0c4cc; border-radius: 3px; background: linear-gradient(135deg, var(--est-mark-color), #fff); cursor: pointer; }
+                .est-ticket-color-plus { width: 22px; height: 22px; padding: 0; border: 1px dashed #aeb4bc; border-radius: 4px; background: #fff; color: #606266; font: 20px/18px Arial,sans-serif; cursor: pointer; }
+                .est-ticket-color-plus:hover { border-color: #23869b; color: #23869b; }
+                .est-ticket-color-picker { position: fixed; left: -100px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+                .ticket-list-column-title .cell { position: relative; }
+                .ticket-list-column-title .ticket-list-column-title__center { padding-right: 22px !important; }
+                .est-ticket-color-trigger { position: absolute; z-index: 1; top: 50%; right: 4px; transform: translateY(-50%); box-sizing: border-box; width: 16px; height: 16px; padding: 0; border: 1px solid #c0c4cc; border-radius: 4px; background: linear-gradient(135deg, var(--est-mark-color), #fff); cursor: pointer; }
                 .est-ticket-color-trigger[hidden] { display: none; }
                 .est-ticket-color-popup { position: fixed; z-index: 2147483001; display: flex; align-items: center; gap: 6px; padding: 8px; border: 1px solid #dcdfe6; border-radius: 6px; background: #fff; box-shadow: 0 2px 12px #0002; }
                 .est-ticket-color-swatch { flex: none; width: 20px; height: 20px; padding: 0; border: 1px solid #c0c4cc; border-radius: 4px; cursor: pointer; }
