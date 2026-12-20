@@ -2,7 +2,7 @@
   <img src="assets/eddydesk-banner.svg" alt="Eddy Support Toolkit — инструменты для HelpDeskEddy" width="100%">
 
   <h1>Eddy Support Toolkit</h1>
-  <p>Небольшие модули, которые делают ежедневную работу в HelpDeskEddy удобнее.</p>
+  <p>Неофициальный внутренний userscript для коллег техподдержки DocsInBox.<br>Добавляет инструменты для удобной работы с заявками в HelpDeskEddy.</p>
 
   <a href="https://raw.githubusercontent.com/Sinusis/EST/main/EST.user.js">
     <img src="https://img.shields.io/badge/Install-Tampermonkey-16869a?style=for-the-badge" alt="Установить через Tampermonkey">
@@ -12,10 +12,12 @@
   </a>
 
   <br>
-  <sub>Текущая версия: <strong>1.7.17</strong> · userscript для HelpDeskEddy</sub>
+  <sub>Текущая версия: <strong>1.7.17</strong> · неофициальная внутренняя надстройка</sub>
 </div>
 
 ---
+
+> **Внутренний инструмент для коллег.** Eddy Support Toolkit не является официальным продуктом DocsInBox или HelpDeskEddy.
 
 ## Что внутри
 

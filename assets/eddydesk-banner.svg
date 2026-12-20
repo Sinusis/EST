@@ -1,100 +1,147 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="430" viewBox="0 0 1200 430" role="img" aria-labelledby="title desc">
-  <title id="title">Eddy Support Toolkit</title>
-  <desc id="desc">Набор модулей для HelpDeskEddy: эмодзи, звук уведомлений и цветовые метки заявок.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="620" viewBox="0 0 1440 620" role="img" aria-labelledby="title desc">
+  <title id="title">Eddy Support Toolkit — неофициальный userscript для техподдержки DocsInBox</title>
+  <desc id="desc">Внутренние инструменты для удобной работы с заявками HelpDeskEddy: эмодзи, звук уведомлений и цветовые метки.</desc>
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#101d30"/>
-      <stop offset="1" stop-color="#18334a"/>
-    </linearGradient>
-    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#42c7d7"/>
-      <stop offset="1" stop-color="#429eff"/>
-    </linearGradient>
-    <linearGradient id="ticketRed" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#f56c6c" stop-opacity=".28"/>
+    <linearGradient id="canvas" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#f3f7ff"/>
       <stop offset="1" stop-color="#fff"/>
     </linearGradient>
-    <linearGradient id="ticketBlue" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#409eff" stop-opacity=".24"/>
+    <linearGradient id="brand" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#0068ff"/>
+      <stop offset="1" stop-color="#23869b"/>
+    </linearGradient>
+    <linearGradient id="rowBlue" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#dcecff"/>
       <stop offset="1" stop-color="#fff"/>
     </linearGradient>
-    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
-      <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#07111d" flood-opacity=".3"/>
+    <linearGradient id="rowTeal" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#dff5f1"/>
+      <stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+    <filter id="cardShadow" x="-20%" y="-20%" width="145%" height="160%">
+      <feDropShadow dx="0" dy="18" stdDeviation="20" flood-color="#1a4778" flood-opacity=".13"/>
     </filter>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.5" fill="#0068ff" opacity=".1"/>
+    </pattern>
   </defs>
-  <rect width="1200" height="430" rx="24" fill="url(#bg)"/>
-  <circle cx="1090" cy="44" r="190" fill="#42c7d7" opacity=".055"/>
-  <circle cx="1020" cy="410" r="230" fill="#429eff" opacity=".06"/>
-  <path d="M0 348C190 296 323 414 497 360s273-76 410-14 208 64 293 22v62H0Z" fill="#fff" opacity=".025"/>
 
-  <g transform="translate(58 58)">
-    <rect width="45" height="45" rx="13" fill="url(#accent)"/>
-    <path d="M13 10h19v5H18v16h14v5H13Zm7 7h12v10H20z" fill="#fff"/>
-    <text x="60" y="29" fill="#b9cad9" font-family="Arial,sans-serif" font-size="13" font-weight="700" letter-spacing="2.2">HELPDESKEDDY TOOLKIT</text>
+  <rect width="1440" height="620" rx="28" fill="url(#canvas)"/>
+  <circle cx="1290" cy="90" r="245" fill="#dceaff" opacity=".55"/>
+  <circle cx="600" cy="600" r="220" fill="#e6f4f4" opacity=".52"/>
+  <path d="M0 520c180-64 300-30 435 15s254 40 400-12 236-53 340-10 180 38 265 2v105H0Z" fill="#f7faff"/>
+  <rect x="1135" y="70" width="245" height="180" fill="url(#dots)" opacity=".7"/>
+
+  <!-- HelpDeskEddy favicon, redrawn as a crisp vector mark -->
+  <g transform="translate(72 62)">
+    <rect width="56" height="56" rx="16" fill="#23869b"/>
+    <path d="M15 12v30c0 5 3 8 8 8h20c5 0 8-3 8-8V12" fill="none" stroke="#fff" stroke-width="4.7" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M23 15h11c9 0 14 6 14 14s-5 14-14 14H23z" fill="#23869b" stroke="#fff" stroke-width="4.4" stroke-linejoin="round"/>
   </g>
+  <text x="144" y="84" fill="#0068ff" font-family="Arial,sans-serif" font-size="15" font-weight="700" letter-spacing="1.7">DOCSINBOX</text>
+  <text x="144" y="106" fill="#74839a" font-family="Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="1.4">HELPDESKEDDY TOOLKIT</text>
 
   <g font-family="Arial,sans-serif">
-    <text x="58" y="169" fill="#fff" font-size="44" font-weight="700">Eddy Support</text>
-    <text x="58" y="221" fill="#fff" font-size="44" font-weight="700">Toolkit</text>
-    <rect x="60" y="249" width="72" height="4" rx="2" fill="url(#accent)"/>
-    <text x="58" y="291" fill="#c4d2df" font-size="18">Полезные инструменты для работы</text>
-    <text x="58" y="317" fill="#c4d2df" font-size="18">с заявками — прямо в Eddy.</text>
+    <rect x="72" y="153" width="226" height="32" rx="16" fill="#e7f0ff"/>
+    <circle cx="91" cy="169" r="5" fill="#0068ff"/>
+    <text x="105" y="174" fill="#0754c7" font-size="13" font-weight="700" letter-spacing=".3">НЕОФИЦИАЛЬНЫЙ СКРИПТ</text>
 
-    <g transform="translate(58 354)">
-      <rect width="118" height="32" rx="16" fill="#fff" opacity=".09" stroke="#fff" stroke-opacity=".16"/>
-      <text x="16" y="21" fill="#e2edf6" font-size="13">😊 Эмодзи</text>
-      <rect x="128" width="132" height="32" rx="16" fill="#fff" opacity=".09" stroke="#fff" stroke-opacity=".16"/>
-      <text x="144" y="21" fill="#e2edf6" font-size="13">♫ Уведомления</text>
-      <rect x="270" width="148" height="32" rx="16" fill="#fff" opacity=".09" stroke="#fff" stroke-opacity=".16"/>
-      <circle cx="288" cy="16" r="5" fill="#f56c6c"/>
-      <circle cx="301" cy="16" r="5" fill="#e6a23c"/>
-      <circle cx="314" cy="16" r="5" fill="#409eff"/>
-      <text x="326" y="21" fill="#e2edf6" font-size="13">Метки</text>
+    <text x="72" y="251" fill="#172944" font-size="54" font-weight="700" letter-spacing="-1.6">Eddy Support</text>
+    <text x="72" y="314" fill="#172944" font-size="54" font-weight="700" letter-spacing="-1.6">Toolkit</text>
+    <rect x="74" y="340" width="86" height="5" rx="2.5" fill="url(#brand)"/>
+
+    <text x="72" y="383" fill="#334660" font-size="20">Для коллег техподдержки DocsInBox:</text>
+    <text x="72" y="412" fill="#334660" font-size="20">удобные инструменты для работы</text>
+    <text x="72" y="441" fill="#334660" font-size="20">с заявками в HelpDeskEddy.</text>
+
+    <g transform="translate(72 482)">
+      <rect width="117" height="38" rx="19" fill="#fff" stroke="#d7e4f6"/>
+      <text x="17" y="25" fill="#344861" font-size="14">😊 Эмодзи</text>
+      <rect x="129" width="145" height="38" rx="19" fill="#fff" stroke="#d7e4f6"/>
+      <path d="M148 17v-2a7 7 0 0 1 14 0v2m-14 0h14v10h-14z" fill="none" stroke="#23869b" stroke-width="1.8" stroke-linejoin="round"/>
+      <text x="171" y="25" fill="#344861" font-size="14">Звук</text>
+      <rect x="286" width="163" height="38" rx="19" fill="#fff" stroke="#d7e4f6"/>
+      <circle cx="305" cy="19" r="6" fill="#f56c6c"/>
+      <circle cx="322" cy="19" r="6" fill="#67c23a"/>
+      <circle cx="339" cy="19" r="6" fill="#409eff"/>
+      <text x="353" y="25" fill="#344861" font-size="14">Цветовые метки</text>
     </g>
+    <text x="72" y="560" fill="#7b899c" font-size="12">Внутренний инструмент. Не является официальным продуктом DocsInBox или HelpDeskEddy.</text>
   </g>
 
-  <g transform="translate(548 57)" filter="url(#shadow)">
-    <rect width="595" height="316" rx="17" fill="#f8fafc"/>
-    <path d="M17 0h561a17 17 0 0 1 17 17v34H0V17A17 17 0 0 1 17 0Z" fill="#fff"/>
-    <circle cx="24" cy="25" r="5" fill="#f56c6c"/>
-    <circle cx="42" cy="25" r="5" fill="#e6a23c"/>
-    <circle cx="60" cy="25" r="5" fill="#67c23a"/>
-    <rect x="88" y="13" width="144" height="25" rx="7" fill="#e8f4f6"/>
-    <text x="103" y="30" fill="#23869b" font-family="Arial,sans-serif" font-size="12" font-weight="700">Мои заявки</text>
-    <rect x="241" y="13" width="138" height="25" rx="7" fill="#f2f5f8"/>
-    <text x="256" y="30" fill="#78889a" font-family="Arial,sans-serif" font-size="12">Личное сообщение</text>
-    <rect y="51" width="595" height="44" fill="#fff"/>
-    <text x="22" y="78" fill="#354357" font-family="Arial,sans-serif" font-size="13" font-weight="700">Заявки</text>
-    <text x="89" y="78" fill="#93a0ad" font-family="Arial,sans-serif" font-size="11">Тема</text>
-    <text x="454" y="78" fill="#93a0ad" font-family="Arial,sans-serif" font-size="11">Статус</text>
-    <path d="M0 95h595" stroke="#e8edf2"/>
-    <rect x="14" y="107" width="567" height="47" rx="7" fill="url(#ticketRed)"/>
-    <rect x="14" y="107" width="4" height="47" rx="2" fill="#f56c6c"/>
-    <rect x="28" y="122" width="14" height="14" rx="4" fill="#f56c6c"/>
-    <text x="56" y="136" fill="#28536a" font-family="Arial,sans-serif" font-size="13" font-weight="700">Личное сообщение Telegram</text>
-    <rect x="446" y="120" width="76" height="21" rx="10" fill="#ecf7f0"/>
-    <circle cx="460" cy="130.5" r="3" fill="#67c23a"/>
-    <text x="469" y="134" fill="#518f55" font-family="Arial,sans-serif" font-size="10">В работе</text>
-    <path d="M0 162h595" stroke="#e8edf2"/>
-    <rect x="14" y="171" width="567" height="47" rx="7" fill="url(#ticketBlue)"/>
-    <rect x="14" y="171" width="4" height="47" rx="2" fill="#409eff"/>
-    <rect x="28" y="186" width="14" height="14" rx="4" fill="#409eff"/>
-    <text x="56" y="200" fill="#28536a" font-family="Arial,sans-serif" font-size="13" font-weight="700">Заявка по доставке</text>
-    <rect x="446" y="184" width="76" height="21" rx="10" fill="#f1f5fa"/>
-    <circle cx="460" cy="194.5" r="3" fill="#409eff"/>
-    <text x="469" y="198" fill="#527797" font-family="Arial,sans-serif" font-size="10">Открыта</text>
-    <path d="M0 226h595" stroke="#e8edf2"/>
-    <g transform="translate(18 244)">
-      <rect width="559" height="53" rx="9" fill="#fff" stroke="#e4e9ef"/>
-      <text x="17" y="22" fill="#687b8f" font-family="Arial,sans-serif" font-size="11">Быстрый ответ</text>
-      <rect x="17" y="31" width="27" height="16" rx="5" fill="#eff3f7"/>
-      <text x="22" y="43" font-family="Arial,sans-serif" font-size="11">😊</text>
-      <rect x="49" y="31" width="27" height="16" rx="5" fill="#eff3f7"/>
-      <text x="54" y="43" font-family="Arial,sans-serif" font-size="11">👍</text>
-      <rect x="81" y="31" width="27" height="16" rx="5" fill="#eff3f7"/>
-      <text x="86" y="43" font-family="Arial,sans-serif" font-size="11">🔥</text>
-      <rect x="480" y="14" width="62" height="25" rx="5" fill="#23869b"/>
-      <text x="493" y="31" fill="#fff" font-family="Arial,sans-serif" font-size="11" font-weight="700">Ответить</text>
+  <!-- HelpDeskEddy-style ticket list -->
+  <g transform="translate(666 103)" filter="url(#cardShadow)">
+    <rect width="696" height="420" rx="20" fill="#fff" stroke="#dce5f0"/>
+    <path d="M20 0h656a20 20 0 0 1 20 20v56H0V20A20 20 0 0 1 20 0Z" fill="#fff"/>
+    <g transform="translate(24 20)">
+      <rect width="35" height="35" rx="10" fill="#e9f2ff"/>
+      <path d="M10 8v17c0 3 2 5 5 5h12c3 0 5-2 5-5V8" fill="none" stroke="#23869b" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M16 10h7c5 0 8 3 8 7s-3 7-8 7h-7z" fill="#e9f2ff" stroke="#23869b" stroke-width="2.3"/>
+      <text x="49" y="15" fill="#172944" font-family="Arial,sans-serif" font-size="14" font-weight="700">Мои заявки</text>
+      <text x="49" y="31" fill="#8593a6" font-family="Arial,sans-serif" font-size="11">Поддержка · очередь обращений</text>
     </g>
+    <rect x="505" y="25" width="165" height="29" rx="8" fill="#f3f6fa"/>
+    <circle cx="523" cy="39" r="4" fill="#0068ff"/>
+    <text x="535" y="43" fill="#51627a" font-family="Arial,sans-serif" font-size="11">Все заявки</text>
+    <path d="M0 76h696" stroke="#e8edf4"/>
+    <rect x="20" y="92" width="656" height="37" rx="8" fill="#f7f9fc"/>
+    <text x="44" y="116" fill="#8391a3" font-family="Arial,sans-serif" font-size="11" font-weight="700">ТЕМА</text>
+    <text x="547" y="116" fill="#8391a3" font-family="Arial,sans-serif" font-size="11" font-weight="700">СТАТУС</text>
+
+    <rect x="20" y="140" width="656" height="56" rx="9" fill="url(#rowBlue)"/>
+    <rect x="20" y="140" width="4" height="56" rx="2" fill="#409eff"/>
+    <rect x="40" y="159" width="18" height="18" rx="5" fill="#d8eaff"/>
+    <path d="M45 168h8m-4-4v8" stroke="#287fe0" stroke-width="1.7" stroke-linecap="round"/>
+    <text x="73" y="174" fill="#26445d" font-family="Arial,sans-serif" font-size="14" font-weight="700">Эскалация по заявке</text>
+    <rect x="548" y="156" width="91" height="24" rx="12" fill="#eaf4ff"/>
+    <circle cx="563" cy="168" r="4" fill="#409eff"/>
+    <text x="574" y="172" fill="#3475b4" font-family="Arial,sans-serif" font-size="11">В работе</text>
+
+    <rect x="20" y="207" width="656" height="56" rx="9" fill="url(#rowTeal)"/>
+    <rect x="20" y="207" width="4" height="56" rx="2" fill="#23869b"/>
+    <rect x="40" y="226" width="18" height="18" rx="5" fill="#d8f0ec"/>
+    <path d="M44 235h10m-7-3 7 3-7 3" fill="none" stroke="#23869b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="73" y="241" fill="#26445d" font-family="Arial,sans-serif" font-size="14" font-weight="700">Проверка документов ЕГАИС</text>
+    <rect x="548" y="223" width="91" height="24" rx="12" fill="#eaf6f2"/>
+    <circle cx="563" cy="235" r="4" fill="#3aae87"/>
+    <text x="574" y="239" fill="#41816c" font-family="Arial,sans-serif" font-size="11">Открыта</text>
+
+    <rect x="20" y="274" width="656" height="56" rx="9" fill="#fff" stroke="#edf1f6"/>
+    <rect x="40" y="293" width="18" height="18" rx="5" fill="#f1eafd"/>
+    <path d="M44 300h10m-10 4h7" stroke="#8663c7" stroke-width="1.6" stroke-linecap="round"/>
+    <text x="73" y="308" fill="#26445d" font-family="Arial,sans-serif" font-size="14" font-weight="700">Вопрос по настройке интеграции</text>
+    <rect x="548" y="290" width="91" height="24" rx="12" fill="#f2f4f8"/>
+    <circle cx="563" cy="302" r="4" fill="#9aa7b6"/>
+    <text x="574" y="306" fill="#68778a" font-family="Arial,sans-serif" font-size="11">Ожидает</text>
+
+    <path d="M20 345h656" stroke="#edf1f6"/>
+    <text x="27" y="375" fill="#77879a" font-family="Arial,sans-serif" font-size="12">Быстрый ответ</text>
+    <g transform="translate(27 385)">
+      <rect width="30" height="24" rx="7" fill="#f2f6fb"/>
+      <text x="7" y="17" font-family="Arial,sans-serif" font-size="13">😊</text>
+      <rect x="37" width="30" height="24" rx="7" fill="#f2f6fb"/>
+      <text x="44" y="17" font-family="Arial,sans-serif" font-size="13">👍</text>
+      <rect x="74" width="30" height="24" rx="7" fill="#f2f6fb"/>
+      <text x="81" y="17" font-family="Arial,sans-serif" font-size="13">🔥</text>
+    </g>
+    <rect x="553" y="379" width="119" height="29" rx="8" fill="#23869b"/>
+    <text x="577" y="398" fill="#fff" font-family="Arial,sans-serif" font-size="12" font-weight="700">Добавить ответ</text>
+  </g>
+
+  <!-- Friendly support-dog mascot with pink glasses -->
+  <g transform="translate(1240 57)">
+    <circle cx="75" cy="74" r="68" fill="#e7f0ff"/>
+    <path d="M28 52c-9-17-2-29 12-29 10 0 18 10 19 24m45 5c9-17 2-29-12-29-10 0-18 10-19 24" fill="#23869b" stroke="#176a7d" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M40 43c7-13 18-20 35-20s28 7 35 20l5 30c2 22-15 38-40 38S33 95 35 73z" fill="#fff" stroke="#d7e3ef" stroke-width="3"/>
+    <path d="M52 82c4-7 12-11 23-11s19 4 23 11c-2 13-11 20-23 20S54 95 52 82" fill="#eef4fa"/>
+    <rect x="43" y="56" width="28" height="21" rx="9" fill="#fff" stroke="#ef78a6" stroke-width="4"/>
+    <rect x="78" y="56" width="28" height="21" rx="9" fill="#fff" stroke="#ef78a6" stroke-width="4"/>
+    <path d="M71 66h7" stroke="#ef78a6" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="58" cy="66" r="2" fill="#344861"/>
+    <circle cx="91" cy="66" r="2" fill="#344861"/>
+    <path d="M70 84c4-4 9-4 13 0-1 5-3 7-7 7s-6-2-6-7m7 7c-2 5-7 7-12 5m12-5c2 5 7 7 12 5" fill="none" stroke="#52647a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M47 39c7-11 17-16 29-16s22 5 29 16" fill="none" stroke="#0068ff" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="119" cy="104" r="13" fill="#0068ff" stroke="#fff" stroke-width="3"/>
+    <path d="M113 104h12m-6-6v12" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
   </g>
 </svg>
