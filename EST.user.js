@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.7.11
+// @version      1.7.12
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
 // @supportURL   https://github.com/Sinusis/EST/issues
@@ -379,21 +379,18 @@
             this.colors = GM_getValue('est_ticket_colors_palette', ['#f56c6c', '#e6a23c', '#67c23a', '#409eff', '#9b59b6']);
             this.assignments = GM_getValue('est_ticket_colors_assignments', {});
             this.brightness = Math.max(5, Math.min(60, Number(GM_getValue('est_ticket_colors_brightness', 22)) || 22));
-            this.backgroundSnapshots = new WeakMap();
             this.installStyles();
             this.observe();
         }
 
         installStyles() {
             GM_addStyle(`
-                td.est-ticket-color-host { white-space: nowrap !important; }
-                .est-ticket-color-trigger { appearance: none !important; position: static !important; flex: none !important; vertical-align: middle !important; box-sizing: border-box !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 20px !important; min-width: 20px !important; height: 20px !important; margin: 0 4px 0 0 !important; padding: 0 !important; border: 1px solid #dcdfe6 !important; border-radius: 4px !important; background: #fff !important; cursor: pointer !important; box-shadow: none !important; }
-                .est-ticket-color-trigger::before { content: ''; display: block; width: 9px; height: 9px; box-sizing: border-box; border: 1px solid #aeb4bc; border-radius: 50%; background: var(--est-mark-color, transparent); }
+                td.est-ticket-color-host { position: relative !important; }
+                .est-ticket-color-trigger { appearance: none !important; position: absolute !important; left: -10px !important; top: 50% !important; transform: translateY(-50%) !important; z-index: 2 !important; flex: none !important; box-sizing: border-box !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 18px !important; min-width: 18px !important; height: 18px !important; margin: 0 !important; padding: 0 !important; border: 1px solid #dcdfe6 !important; border-radius: 4px !important; background: #fff !important; cursor: pointer !important; box-shadow: none !important; }
+                .est-ticket-color-trigger::before { content: ''; display: block; width: 8px; height: 8px; box-sizing: border-box; border: 1px solid #aeb4bc; border-radius: 50%; background: var(--est-mark-color, transparent); }
                 .est-ticket-color-trigger:hover { border-color: #23869b !important; box-shadow: 0 0 0 2px #23869b22 !important; }
-                .est-ticket-color-inline-host { white-space: nowrap !important; }
                 .est-ticket-color-trigger[hidden] { display: none !important; }
-                .est-ticket-color-marked { background-image: linear-gradient(90deg, var(--est-ticket-mark-gradient)) !important; }
-                .el-table__body tr.est-ticket-color-marked > td { background-image: linear-gradient(90deg, var(--est-ticket-mark-gradient)) !important; }
+                .el-table__body tr.est-ticket-color-marked > td { background-image: linear-gradient(90deg, var(--est-ticket-mark-gradient)) !important; background-size: var(--est-ticket-mark-width) 100% !important; background-position: var(--est-ticket-mark-offset, 0px) 0 !important; background-repeat: no-repeat !important; background-origin: border-box !important; background-clip: border-box !important; }
                 .est-ticket-color-popup { position: fixed !important; z-index: 2147483001 !important; display: flex !important; align-items: center !important; gap: 6px !important; padding: 8px !important; border: 1px solid #dcdfe6 !important; border-radius: 6px !important; background: #fff !important; box-shadow: 0 2px 12px #0002 !important; visibility: visible; }
                 .est-ticket-color-swatch { flex: none !important; width: 20px !important; height: 20px !important; padding: 0 !important; border: 1px solid #c0c4cc !important; border-radius: 5px !important; box-shadow: 0 0 0 2px #fff !important; outline: 1px solid #dcdfe6 !important; cursor: pointer !important; }
                 .est-ticket-color-clear { flex: none !important; width: 20px !important; height: 20px !important; padding: 0 !important; border: 1px solid #dcdfe6 !important; border-radius: 4px !important; background: #fff !important; color: #606266 !important; font-size: 16px !important; line-height: 16px !important; cursor: pointer !important; }
@@ -403,6 +400,7 @@
         observe() {
             this.observer = new MutationObserver(() => this.renderRows());
             this.observer.observe(document.body, { childList: true, subtree: true });
+            window.addEventListener('resize', () => this.renderRows(), { passive: true });
             document.addEventListener('click', event => {
                 if (!event.target.closest('.est-ticket-color-popup,.est-ticket-color-trigger')) this.closePopup();
             });
@@ -443,12 +441,8 @@
                     event.stopPropagation();
                     this.openPopup(button, row, id);
                 };
-                const flag = host.querySelector('i[class*="flag"], span[class*="flag"], svg[class*="flag"], .el-icon-flag, .fa-flag');
-                const inlineHost = flag?.parentElement || host.querySelector('.cell') || host;
-                inlineHost.classList.add('est-ticket-color-inline-host');
-                if (button.parentElement !== inlineHost || (flag && button.nextElementSibling !== flag)) {
-                    inlineHost.insertBefore(button, flag || inlineHost.firstChild);
-                }
+                // Keep the square anchored to the cell, outside the priority content flow.
+                if (button.parentElement !== host) host.append(button);
                 if (button.hidden !== !this.enabled) button.hidden = !this.enabled;
                 const markColor = this.assignments[id] || 'transparent';
                 if (button.style.getPropertyValue('--est-mark-color') !== markColor) button.style.setProperty('--est-mark-color', markColor);
@@ -459,26 +453,18 @@
         applyRow(row, id) {
             const color = this.enabled ? this.assignments[id] : null;
             if (!color) {
-                const snapshot = this.backgroundSnapshots.get(row);
-                if (snapshot) {
-                    for (const [element, declarations] of snapshot) {
-                        for (const [property, value, priority] of declarations) {
-                            if (value) element.style.setProperty(property, value, priority);
-                            else element.style.removeProperty(property);
-                        }
-                    }
-                    this.backgroundSnapshots.delete(row);
-                }
                 row.classList.remove('est-ticket-color-marked');
+                row.style.removeProperty('--est-ticket-mark-width');
                 row.style.removeProperty('--est-ticket-mark-gradient');
+                for (const cell of row.children) cell.style.removeProperty('--est-ticket-mark-offset');
                 return;
             }
             const rgb = this.hexToRgb(color);
             if (!rgb) return;
-            if (!this.backgroundSnapshots.has(row)) {
-                const properties = ['background', 'background-color', 'background-image', 'background-position', 'background-repeat', 'background-size', 'background-attachment', 'background-origin', 'background-clip'];
-                const elements = [row, ...row.querySelectorAll(':scope > td')];
-                this.backgroundSnapshots.set(row, elements.map(element => [element, properties.map(property => [property, element.style.getPropertyValue(property), element.style.getPropertyPriority(property)])]));
+            const rowRect = row.getBoundingClientRect();
+            row.style.setProperty('--est-ticket-mark-width', `${rowRect.width}px`);
+            for (const cell of row.children) {
+                cell.style.setProperty('--est-ticket-mark-offset', `${rowRect.left - cell.getBoundingClientRect().left}px`);
             }
             const alpha = this.brightness / 100;
             row.classList.add('est-ticket-color-marked');
@@ -709,7 +695,7 @@
                             </div>
                         </div>
                     </section>
-                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.7.11</footer>
+                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.7.12</footer>
                 </div>`;
             GM_addStyle(`
                 .est-settings-page { position: fixed; z-index: 2147483000; top: 0; left: 294px; right: 0; bottom: 0; box-sizing: border-box; border-left: 1px solid #e4e7ed; overflow: auto; background: #fff; color: #303133; font: 14px/1.5 'Helvetica Neue',Helvetica,Arial,sans-serif; }
