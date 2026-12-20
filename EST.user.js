@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.7.6
+// @version      1.7.7
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
 // @supportURL   https://github.com/Sinusis/EST/issues
@@ -389,8 +389,8 @@
                 .est-ticket-color-trigger::after { content: '⌄'; margin-left: 1px; color: #23869b; font: 12px/1 Arial,sans-serif; }
                 .est-ticket-color-trigger:hover { border-color: #176f81 !important; color: #176f81 !important; box-shadow: 0 1px 4px #0002 !important; }
                 .est-ticket-color-trigger[hidden] { display: none !important; }
-                .ticket-list-column-title__right:has(.est-ticket-color-trigger) .ticket-list-column-title__post-count,
-                .ticket-list-column-title__container:has(.est-ticket-color-trigger) .ticket-list-column-title__post-count { display: inline-block !important; box-sizing: border-box !important; width: 34px !important; min-width: 34px !important; text-align: right !important; }
+                .est-ticket-color-marked { background-image: linear-gradient(90deg, var(--est-ticket-mark-gradient)) !important; }
+                .el-table__body tr.est-ticket-color-marked > td { background-color: transparent !important; background-image: none !important; }
                 .est-ticket-color-popup { position: fixed !important; z-index: 2147483001 !important; display: flex !important; align-items: center !important; gap: 6px !important; padding: 8px !important; border: 1px solid #dcdfe6 !important; border-radius: 6px !important; background: #fff !important; box-shadow: 0 2px 12px #0002 !important; visibility: visible; }
                 .est-ticket-color-swatch { flex: none !important; width: 20px !important; height: 20px !important; padding: 0 !important; border: 1px solid #c0c4cc !important; border-radius: 5px !important; box-shadow: 0 0 0 2px #fff !important; outline: 1px solid #dcdfe6 !important; cursor: pointer !important; }
                 .est-ticket-color-clear { flex: none !important; width: 20px !important; height: 20px !important; padding: 0 !important; border: 1px solid #dcdfe6 !important; border-radius: 4px !important; background: #fff !important; color: #606266 !important; font-size: 16px !important; line-height: 16px !important; cursor: pointer !important; }
@@ -419,7 +419,9 @@
                 const id = link?.href.match(/\/ticket\/(\d+)/)?.[1];
                 if (!id) continue;
                 let button = row.querySelector('.est-ticket-color-trigger');
-                const host = row.querySelector('.ticket-list-column-title__right') || row.querySelector('.ticket-list-column-title__container');
+                // The second cell holds the ticket-type icon. Keeping the control there
+                // avoids the subject hover preview and the variable-width message count.
+                const host = row.children[1];
                 if (!host) continue;
                 if (!button) {
                     button = document.createElement('button');
@@ -435,11 +437,7 @@
                     event.stopPropagation();
                     this.openPopup(button, row, id);
                 };
-                const count = host.querySelector('.ticket-list-column-title__post-count');
-                if (button.parentElement !== host || (count && button.nextElementSibling !== count)) {
-                    if (count) host.insertBefore(button, count);
-                    else host.append(button);
-                }
+                if (button.parentElement !== host) host.append(button);
                 if (button.hidden !== !this.enabled) button.hidden = !this.enabled;
                 const markColor = this.assignments[id] || 'transparent';
                 if (button.style.getPropertyValue('--est-mark-color') !== markColor) button.style.setProperty('--est-mark-color', markColor);
@@ -450,19 +448,15 @@
         applyRow(row, id) {
             const color = this.enabled ? this.assignments[id] : null;
             if (!color) {
-                row.style.removeProperty('background-image');
-                row.querySelectorAll('td').forEach(cell => cell.style.removeProperty('background-image'));
-                row.querySelectorAll('td').forEach(cell => cell.style.removeProperty('background-color'));
+                row.classList.remove('est-ticket-color-marked');
+                row.style.removeProperty('--est-ticket-mark-gradient');
                 return;
             }
             const rgb = this.hexToRgb(color);
             if (!rgb) return;
             const alpha = this.brightness / 100;
-            row.style.setProperty('background-image', `linear-gradient(90deg, rgba(${rgb.r},${rgb.g},${rgb.b},${alpha}) 0%, #fff 100%)`, 'important');
-            row.querySelectorAll('td').forEach(cell => {
-                cell.style.setProperty('background-color', 'transparent', 'important');
-                cell.style.setProperty('background-image', 'none', 'important');
-            });
+            row.classList.add('est-ticket-color-marked');
+            row.style.setProperty('--est-ticket-mark-gradient', `rgba(${rgb.r},${rgb.g},${rgb.b},${alpha}) 0%, #fff 100%`);
         }
 
         openPopup(button, row, id) {
@@ -689,7 +683,7 @@
                             </div>
                         </div>
                     </section>
-                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.7.5</footer>
+                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.7.7</footer>
                 </div>`;
             GM_addStyle(`
                 .est-settings-page { position: fixed; z-index: 2147483000; top: 0; left: 294px; right: 0; bottom: 0; box-sizing: border-box; border-left: 1px solid #e4e7ed; overflow: auto; background: #fff; color: #303133; font: 14px/1.5 'Helvetica Neue',Helvetica,Arial,sans-serif; }
