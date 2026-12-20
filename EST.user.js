@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.1
+// @version      1.2
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
 // @supportURL   https://github.com/Sinusis/EST/issues
@@ -252,9 +252,10 @@
                 if (!filterLink || filterLink.parentElement.querySelector('[data-est-settings]')) return;
                 const link = document.createElement('a');
                 link.className = 'profile__item';
+                link.setAttribute('data-v-79065189', '');
                 link.href = '#est-settings';
                 link.dataset.estSettings = '';
-                link.innerHTML = '<span class="profile__name">Настройки Eddy Support Toolkit</span>';
+                link.innerHTML = '<span data-v-79065189="" class="profile__name">Eddy Support Toolkit</span>';
                 filterLink.after(link);
             };
             new MutationObserver(addLink).observe(document.body, { childList: true, subtree: true });
@@ -285,10 +286,10 @@
                             <span>Включён</span>
                         </label>
                     </section>
-                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.1</footer>
+                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.2</footer>
                 </div>`;
             GM_addStyle(`
-                .est-settings-page { position: fixed; inset: 0; z-index: 2147483000; overflow: auto; background: #f5f7fa; color: #303133; font: 14px/1.5 Arial,sans-serif; }
+                .est-settings-page { position: fixed; z-index: 2147483000; top: 14px; left: clamp(230px, 12.2vw, 305px); right: 0; bottom: 0; overflow: auto; background: #fff; color: #303133; font: 14px/1.5 Arial,sans-serif; }
                 .est-settings-shell { width: min(760px, calc(100% - 32px)); margin: 40px auto; }
                 .est-settings-header { display: flex; align-items: center; gap: 20px; border-bottom: 1px solid #dcdfe6; padding-bottom: 18px; }
                 .est-settings-header h1 { margin: 0; font-size: 24px; font-weight: 600; }
@@ -300,7 +301,7 @@
                 .est-settings-switch { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
                 .est-settings-switch input { width: 18px; height: 18px; }
                 .est-settings-footer { margin-top: 24px; color: #909399; font-size: 12px; }
-                @media (max-width: 520px) { .est-settings-header { align-items: flex-start; flex-direction: column; gap: 10px; } .est-settings-shell { margin: 20px auto; } }
+                @media (max-width: 760px) { .est-settings-page { left: 64px; } .est-settings-header { align-items: flex-start; flex-direction: column; gap: 10px; } .est-settings-shell { margin: 20px auto; } }
             `);
             page.querySelector('.est-settings-back').addEventListener('click', () => this.close());
             const checkbox = page.querySelector('[data-est-hotbar]');
@@ -319,6 +320,7 @@
     const hotbar = new EmojiHotbar();
     new SettingsPage(hotbar);
 })();
+
 
 
 
