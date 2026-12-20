@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.5.1
+// @version      1.5.2
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
 // @supportURL   https://github.com/Sinusis/EST/issues
@@ -297,10 +297,10 @@
                             <span>Включён</span>
                         </label>
                     </section>
-                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.4</footer>
+                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.5.2</footer>
                 </div>`;
             GM_addStyle(`
-                .est-settings-page { position: fixed; z-index: 1000; top: 0; left: 294px; right: 0; bottom: 0; overflow: auto; background: #fff; color: #303133; font: 14px/1.5 Arial,sans-serif; }
+                .est-settings-page { position: fixed; z-index: 1000; top: 0; left: 294px; right: 0; bottom: 0; box-sizing: border-box; border-left: 1px solid #dfe3e8; overflow: auto; background: #fff; color: #303133; font: 14px/1.5 Arial,sans-serif; }
                 .est-settings-shell { width: min(760px, calc(100% - 32px)); margin: 40px auto; }
                 .est-settings-header { display: flex; align-items: center; gap: 20px; border-bottom: 1px solid #dcdfe6; padding-bottom: 18px; }
                 .est-settings-header h1 { margin: 0; font-size: 24px; font-weight: 600; }
@@ -330,41 +330,4 @@
 
     const hotbar = new EmojiHotbar();
     new SettingsPage(hotbar);
-    installFilterSeparators();
-
-    function installFilterSeparators() {
-        GM_addStyle(`
-            .est-filter-divider-before,
-            .est-filter-divider-after { position: relative !important; }
-            .est-filter-divider-before { margin-top: 9px !important; }
-            .est-filter-divider-after { margin-bottom: 9px !important; }
-            .est-filter-divider-before::before,
-            .est-filter-divider-after::after {
-                content: ''; position: absolute; left: 0; right: 0;
-                border-top: 1px solid #dfe3e8; pointer-events: none;
-            }
-            .est-filter-divider-before::before { top: -5px; }
-            .est-filter-divider-after::after { bottom: -5px; }
-        `);
-
-        const decorate = () => {
-            for (const link of document.querySelectorAll('a[href*="/ru/ticket/list/filter/id/"]')) {
-                const label = link.textContent.replace(/\s+/g, ' ').trim();
-                if (label.includes('Мои')) link.classList.add('est-filter-divider-after');
-                if (['Неприсвоенные Л2', 'Даниил Алиферович', 'Ключевые клиенты'].some(name => label.includes(name))) {
-                    link.classList.add('est-filter-divider-before');
-                }
-            }
-        };
-
-        decorate();
-        new MutationObserver(decorate).observe(document.body, { childList: true, subtree: true });
-    }
 })();
-
-
-
-
-
-
-
