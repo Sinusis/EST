@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.6.0
+// @version      1.7.0
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
 // @supportURL   https://github.com/Sinusis/EST/issues
@@ -373,10 +373,181 @@
 
     const sound = new NotificationSound();
 
+    class TicketColorModule {
+        constructor() {
+            this.enabled = GM_getValue('est_module_ticket_colors_enabled', true) !== false;
+            this.colors = GM_getValue('est_ticket_colors_palette', ['#f56c6c', '#e6a23c', '#67c23a', '#409eff', '#9b59b6']);
+            this.assignments = GM_getValue('est_ticket_colors_assignments', {});
+            this.brightness = Math.max(5, Math.min(60, Number(GM_getValue('est_ticket_colors_brightness', 22)) || 22));
+            this.observe();
+        }
+
+        observe() {
+            this.observer = new MutationObserver(() => this.renderRows());
+            this.observer.observe(document.body, { childList: true, subtree: true });
+            document.addEventListener('click', event => {
+                if (!event.target.closest('.est-ticket-color-popup,.est-ticket-color-trigger')) this.closePopup();
+            });
+            this.renderRows();
+        }
+
+        setEnabled(enabled) {
+            this.enabled = enabled;
+            GM_setValue('est_module_ticket_colors_enabled', enabled);
+            this.renderRows();
+        }
+
+        renderRows() {
+            const rows = document.querySelectorAll('.el-table__body tr.el-table__row');
+            for (const row of rows) {
+                const link = row.querySelector('.ticket-list-column-title a[href*="/ticket/"]');
+                const id = link?.href.match(/\/ticket\/(\d+)/)?.[1];
+                if (!id) continue;
+                let button = row.querySelector('.est-ticket-color-trigger');
+                if (!button) {
+                    const host = row.querySelector('.ticket-list-column-title__right') || row.querySelector('.ticket-list-column-title .cell');
+                    if (!host) continue;
+                    button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'est-ticket-color-trigger';
+                    button.title = 'Цветовая метка заявки';
+                    button.setAttribute('aria-label', 'Цветовая метка заявки');
+                    host.append(button);
+                    button.addEventListener('click', event => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        this.openPopup(button, row, id);
+                    });
+                }
+                button.hidden = !this.enabled;
+                button.style.setProperty('--est-mark-color', this.assignments[id] || 'transparent');
+                this.applyRow(row, id);
+            }
+        }
+
+        applyRow(row, id) {
+            const color = this.enabled ? this.assignments[id] : null;
+            if (!color) {
+                row.style.removeProperty('background-image');
+                row.querySelectorAll('td').forEach(cell => cell.style.removeProperty('background-image'));
+                row.querySelectorAll('td').forEach(cell => cell.style.removeProperty('background-color'));
+                return;
+            }
+            const rgb = this.hexToRgb(color);
+            if (!rgb) return;
+            const alpha = this.brightness / 100;
+            row.style.setProperty('background-image', `linear-gradient(90deg, rgba(${rgb.r},${rgb.g},${rgb.b},${alpha}) 0%, #fff 100%)`, 'important');
+            row.querySelectorAll('td').forEach(cell => {
+                cell.style.setProperty('background-color', 'transparent', 'important');
+                cell.style.setProperty('background-image', 'none', 'important');
+            });
+        }
+
+        openPopup(button, row, id) {
+            this.closePopup();
+            const popup = document.createElement('div');
+            popup.className = 'est-ticket-color-popup';
+            popup.setAttribute('role', 'menu');
+            popup.style.left = `${Math.max(8, Math.min(innerWidth - 210, button.getBoundingClientRect().left))}px`;
+            popup.style.top = `${Math.min(innerHeight - 80, button.getBoundingClientRect().bottom + 4)}px`;
+            this.colors.forEach(color => {
+                const swatch = document.createElement('button');
+                swatch.type = 'button';
+                swatch.className = 'est-ticket-color-swatch';
+                swatch.style.backgroundColor = color;
+                swatch.title = color;
+                swatch.addEventListener('click', event => {
+                    event.stopPropagation();
+                    this.assignments[id] = color;
+                    GM_setValue('est_ticket_colors_assignments', this.assignments);
+                    this.renderRows();
+                    this.closePopup();
+                });
+                popup.append(swatch);
+            });
+            const clear = document.createElement('button');
+            clear.type = 'button';
+            clear.className = 'est-ticket-color-clear';
+            clear.textContent = '×';
+            clear.title = 'Убрать цвет';
+            clear.addEventListener('click', event => {
+                event.stopPropagation();
+                delete this.assignments[id];
+                GM_setValue('est_ticket_colors_assignments', this.assignments);
+                this.renderRows();
+                this.closePopup();
+            });
+            popup.append(clear);
+            document.body.append(popup);
+            this.popup = popup;
+        }
+
+        closePopup() {
+            this.popup?.remove();
+            this.popup = null;
+        }
+
+        hexToRgb(hex) {
+            const match = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(hex);
+            return match ? { r: parseInt(match[1], 16), g: parseInt(match[2], 16), b: parseInt(match[3], 16) } : null;
+        }
+
+        bindSettings(page) {
+            const toggle = page.querySelector('[data-est-ticket-colors]');
+            const options = page.querySelector('[data-est-ticket-color-options]');
+            const palette = page.querySelector('[data-est-ticket-palette]');
+            const picker = page.querySelector('[data-est-ticket-color-picker]');
+            const brightness = page.querySelector('[data-est-ticket-brightness]');
+            const brightnessValue = page.querySelector('[data-est-ticket-brightness-value]');
+            const renderPalette = () => {
+                palette.replaceChildren();
+                this.colors.forEach(color => {
+                    const swatch = document.createElement('button');
+                    swatch.type = 'button';
+                    swatch.className = 'est-ticket-color-swatch';
+                    swatch.style.backgroundColor = color;
+                    swatch.title = `${color} · ПКМ — удалить`;
+                    swatch.addEventListener('click', () => { picker.value = color; });
+                    swatch.addEventListener('contextmenu', event => {
+                        event.preventDefault();
+                        if (this.colors.length < 2) return;
+                        this.colors = this.colors.filter(item => item !== color);
+                        GM_setValue('est_ticket_colors_palette', this.colors);
+                        renderPalette();
+                    });
+                    palette.append(swatch);
+                });
+            };
+            toggle.checked = this.enabled;
+            options.hidden = !this.enabled;
+            toggle.addEventListener('change', () => {
+                this.setEnabled(toggle.checked);
+                options.hidden = !toggle.checked;
+            });
+            brightness.value = String(this.brightness);
+            brightnessValue.textContent = `${this.brightness}%`;
+            brightness.addEventListener('input', () => {
+                this.brightness = Number(brightness.value);
+                brightnessValue.textContent = `${this.brightness}%`;
+                GM_setValue('est_ticket_colors_brightness', this.brightness);
+                this.renderRows();
+            });
+            picker.value = '#409eff';
+            picker.addEventListener('change', () => {
+                if (this.colors.includes(picker.value)) return;
+                this.colors.push(picker.value);
+                GM_setValue('est_ticket_colors_palette', this.colors);
+                renderPalette();
+            });
+            renderPalette();
+        }
+    }
+
     class SettingsPage {
-        constructor(hotbar, sound) {
+        constructor(hotbar, sound, ticketColors) {
             this.hotbar = hotbar;
             this.sound = sound;
+            this.ticketColors = ticketColors;
             this.observeMenu();
             document.addEventListener('click', event => {
                 const link = event.target instanceof Element && event.target.closest('[data-est-settings]');
@@ -459,8 +630,23 @@
                                 <button type="button" class="est-settings-reset" data-est-sound-reset>Вернуть стандартный звук</button>
                             </div>
                         </div>
+                        <div class="est-settings-module-block">
+                            <label class="est-settings-module">
+                                <span class="est-settings-module-name">Цветовые метки заявок</span>
+                                <input class="est-settings-toggle" type="checkbox" role="switch" aria-label="Цветовые метки заявок" data-est-ticket-colors>
+                            </label>
+                            <div class="est-settings-module-options" data-est-ticket-color-options hidden>
+                                <div>Палитра <span class="est-settings-hint">ЛКМ — выбрать · ПКМ — удалить</span></div>
+                                <div class="est-ticket-settings-palette" data-est-ticket-palette></div>
+                                <label class="est-settings-color-add">Добавить цвет <input type="color" value="#409eff" data-est-ticket-color-picker></label>
+                                <label class="est-settings-volume">
+                                    <span>Яркость подсветки <span data-est-ticket-brightness-value></span></span>
+                                    <input type="range" min="5" max="60" step="1" data-est-ticket-brightness>
+                                </label>
+                            </div>
+                        </div>
                     </section>
-                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.6.0</footer>
+                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.7.0</footer>
                 </div>`;
             GM_addStyle(`
                 .est-settings-page { position: fixed; z-index: 2147483000; top: 0; left: 294px; right: 0; bottom: 0; box-sizing: border-box; border-left: 1px solid #e4e7ed; overflow: auto; background: #fff; color: #303133; font: 14px/1.5 'Helvetica Neue',Helvetica,Arial,sans-serif; }
@@ -489,6 +675,15 @@
                 .est-settings-volume { display: grid; gap: 3px; margin-top: 9px; }
                 .est-settings-volume input { width: 100%; accent-color: #23869b; }
                 .est-settings-reset { margin-top: 10px; }
+                .est-settings-hint { color: #909399; font-size: 12px; }
+                .est-ticket-settings-palette { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 7px; }
+                .est-settings-color-add { display: inline-flex; align-items: center; gap: 8px; margin-top: 9px; }
+                .est-settings-color-add input { width: 30px; height: 24px; padding: 1px; border: 1px solid #dcdfe6; border-radius: 4px; background: #fff; cursor: pointer; }
+                .est-ticket-color-trigger { display: inline-block; vertical-align: middle; width: 14px; height: 14px; margin-left: 5px; padding: 0; border: 1px solid #c0c4cc; border-radius: 3px; background: linear-gradient(135deg, var(--est-mark-color), #fff); cursor: pointer; }
+                .est-ticket-color-trigger[hidden] { display: none; }
+                .est-ticket-color-popup { position: fixed; z-index: 2147483001; display: flex; align-items: center; gap: 6px; padding: 8px; border: 1px solid #dcdfe6; border-radius: 6px; background: #fff; box-shadow: 0 2px 12px #0002; }
+                .est-ticket-color-swatch { flex: none; width: 20px; height: 20px; padding: 0; border: 1px solid #c0c4cc; border-radius: 4px; cursor: pointer; }
+                .est-ticket-color-clear { width: 20px; height: 20px; padding: 0; border: 1px solid #dcdfe6; border-radius: 4px; background: #fff; color: #606266; font-size: 16px; line-height: 16px; cursor: pointer; }
                 .est-settings-footer { margin-top: 12px; color: #909399; font-size: 12px; }
                 @media (max-width: 760px) { .est-settings-page { left: 64px; } .est-settings-header { align-items: flex-start; flex-direction: column; gap: 10px; } .est-settings-shell { margin: 20px auto; } }
             `);
@@ -505,6 +700,7 @@
                 soundOptions.hidden = !soundToggle.checked;
             });
             this.sound.bindSettings(page);
+            this.ticketColors.bindSettings(page);
             document.body.append(page);
             this.page = page;
         }
@@ -516,5 +712,6 @@
     }
 
     const hotbar = new EmojiHotbar();
-    new SettingsPage(hotbar, sound);
+    const ticketColors = new TicketColorModule();
+    new SettingsPage(hotbar, sound, ticketColors);
 })();
