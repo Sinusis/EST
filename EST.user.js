@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.7.5
+// @version      1.7.6
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
 // @supportURL   https://github.com/Sinusis/EST/issues
@@ -379,7 +379,22 @@
             this.colors = GM_getValue('est_ticket_colors_palette', ['#f56c6c', '#e6a23c', '#67c23a', '#409eff', '#9b59b6']);
             this.assignments = GM_getValue('est_ticket_colors_assignments', {});
             this.brightness = Math.max(5, Math.min(60, Number(GM_getValue('est_ticket_colors_brightness', 22)) || 22));
+            this.installStyles();
             this.observe();
+        }
+
+        installStyles() {
+            GM_addStyle(`
+                .est-ticket-color-trigger { appearance: none !important; position: relative !important; top: auto !important; right: auto !important; transform: none !important; flex: none !important; box-sizing: border-box !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 25px !important; height: 22px !important; margin: 0 4px 0 2px !important; padding: 0 !important; border: 1px solid #23869b !important; border-radius: 4px !important; background: linear-gradient(135deg, var(--est-mark-color), #fff) !important; color: #23869b !important; font: 14px/1 Arial,sans-serif !important; cursor: pointer !important; box-shadow: 0 1px 2px #0001 !important; }
+                .est-ticket-color-trigger::after { content: '⌄'; margin-left: 1px; color: #23869b; font: 12px/1 Arial,sans-serif; }
+                .est-ticket-color-trigger:hover { border-color: #176f81 !important; color: #176f81 !important; box-shadow: 0 1px 4px #0002 !important; }
+                .est-ticket-color-trigger[hidden] { display: none !important; }
+                .ticket-list-column-title__right:has(.est-ticket-color-trigger) .ticket-list-column-title__post-count,
+                .ticket-list-column-title__container:has(.est-ticket-color-trigger) .ticket-list-column-title__post-count { display: inline-block !important; box-sizing: border-box !important; width: 34px !important; min-width: 34px !important; text-align: right !important; }
+                .est-ticket-color-popup { position: fixed !important; z-index: 2147483001 !important; display: flex !important; align-items: center !important; gap: 6px !important; padding: 8px !important; border: 1px solid #dcdfe6 !important; border-radius: 6px !important; background: #fff !important; box-shadow: 0 2px 12px #0002 !important; visibility: visible; }
+                .est-ticket-color-swatch { flex: none !important; width: 20px !important; height: 20px !important; padding: 0 !important; border: 1px solid #c0c4cc !important; border-radius: 5px !important; box-shadow: 0 0 0 2px #fff !important; outline: 1px solid #dcdfe6 !important; cursor: pointer !important; }
+                .est-ticket-color-clear { flex: none !important; width: 20px !important; height: 20px !important; padding: 0 !important; border: 1px solid #dcdfe6 !important; border-radius: 4px !important; background: #fff !important; color: #606266 !important; font-size: 16px !important; line-height: 16px !important; cursor: pointer !important; }
+            `);
         }
 
         observe() {
@@ -708,13 +723,6 @@
                 .est-ticket-color-plus { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border: 1px dashed #aeb4bc; border-radius: 4px; background: #fff; color: #606266; font: 20px/18px Arial,sans-serif; cursor: pointer; overflow: hidden; }
                 .est-ticket-color-plus:hover { border-color: #23869b; color: #23869b; }
                 .est-ticket-color-plus input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-                .est-ticket-color-trigger { appearance: none !important; position: relative !important; top: auto !important; right: auto !important; transform: none !important; flex: none !important; box-sizing: border-box !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 25px !important; height: 22px !important; margin: 0 4px 0 2px !important; padding: 0 !important; border: 1px solid #23869b !important; border-radius: 4px !important; background: linear-gradient(135deg, var(--est-mark-color), #fff) !important; color: #23869b !important; font: 14px/1 Arial,sans-serif !important; cursor: pointer !important; box-shadow: 0 1px 2px #0001 !important; }
-                .est-ticket-color-trigger::after { content: '⌄'; margin-left: 1px; color: #23869b; font: 12px/1 Arial,sans-serif; }
-                .est-ticket-color-trigger:hover { border-color: #176f81 !important; color: #176f81 !important; box-shadow: 0 1px 4px #0002 !important; }
-                .est-ticket-color-trigger[hidden] { display: none; }
-                .est-ticket-color-popup { position: fixed; z-index: 2147483001; display: flex; align-items: center; gap: 6px; padding: 8px; border: 1px solid #dcdfe6; border-radius: 6px; background: #fff; box-shadow: 0 2px 12px #0002; }
-                .est-ticket-color-swatch { flex: none; width: 20px; height: 20px; padding: 0; border: 1px solid #c0c4cc; border-radius: 5px; box-shadow: 0 0 0 2px #fff; outline: 1px solid #dcdfe6; cursor: pointer; }
-                .est-ticket-color-clear { width: 20px; height: 20px; padding: 0; border: 1px solid #dcdfe6; border-radius: 4px; background: #fff; color: #606266; font-size: 16px; line-height: 16px; cursor: pointer; }
                 .est-settings-footer { margin-top: 12px; color: #909399; font-size: 12px; }
                 @media (max-width: 760px) { .est-settings-page { left: 64px; } .est-settings-header { align-items: flex-start; flex-direction: column; gap: 10px; } .est-settings-shell { margin: 20px auto; } }
             `);
