@@ -12,7 +12,7 @@
   </a>
 
   <br>
-  <sub>Текущая версия: <strong>1.7.16</strong> · userscript для HelpDeskEddy</sub>
+  <sub>Текущая версия: <strong>1.7.17</strong> · userscript для HelpDeskEddy</sub>
 </div>
 
 ---
@@ -47,3 +47,15 @@ Tampermonkey проверяет скрипт по `@updateURL` и загружа
 ## Предложения и ошибки
 
 Идеи для новых модулей и сообщения о проблемах можно оставить в [Issues](https://github.com/Sinusis/EST/issues).
+
+## Автор
+
+Связаться с автором: [@LasqaMortale в Telegram](https://t.me/LasqaMortale).
+
+<div align="center">
+  <a href="https://t.me/LasqaMortale">
+    <img src="assets/telegram-lasqamortale-qr.png" alt="QR-код Telegram профиля @LasqaMortale" width="220">
+  </a>
+  <br>
+  <sub>Отсканируй QR-код, чтобы открыть Telegram.</sub>
+</div>
