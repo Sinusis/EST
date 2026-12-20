@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.2
+// @version      1.3
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
 // @supportURL   https://github.com/Sinusis/EST/issues
@@ -241,6 +241,17 @@
                 event.preventDefault();
                 this.open();
             });
+            document.addEventListener('click', event => {
+                const target = event.target instanceof Element ? event.target : null;
+                if (this.page && target && !this.page.contains(target) && target.closest('a,button,[role="tab"]')) {
+                    this.close();
+                }
+            }, true);
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden) this.close();
+            });
+            window.addEventListener('popstate', () => this.close());
+            window.addEventListener('hashchange', () => this.close());
             document.addEventListener('keydown', event => {
                 if (event.key === 'Escape') this.close();
             });
@@ -286,7 +297,7 @@
                             <span>Включён</span>
                         </label>
                     </section>
-                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.2</footer>
+                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.3</footer>
                 </div>`;
             GM_addStyle(`
                 .est-settings-page { position: fixed; z-index: 2147483000; top: 14px; left: clamp(230px, 12.2vw, 305px); right: 0; bottom: 0; overflow: auto; background: #fff; color: #303133; font: 14px/1.5 Arial,sans-serif; }
