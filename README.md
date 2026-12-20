@@ -1,6 +1,10 @@
 # Eddy Support Toolkit
 
-Userscript toolkit for HelpDeskEddy. The first module adds an emoji hotbar to ticket replies.
+Userscript toolkit for HelpDeskEddy. Settings are available from the profile menu, directly below **Фильтры заявок**.
+
+## Modules
+
+- **Хотбар эмодзи** — adds a reusable emoji row to the ticket reply editor. Enable or disable it from the toolkit settings page.
 
 ## Install
 
@@ -8,8 +12,8 @@ Open [EST.user.js](https://raw.githubusercontent.com/Sinusis/EST/main/EST.user.j
 
 ## Updates
 
-Tampermonkey checks the `@updateURL` and downloads the new script from `@downloadURL`. Increase `@version` in `EST.user.js` for each published update. The update check interval and automatic installation behavior are controlled by each user's Tampermonkey settings.
+Tampermonkey checks the `@updateURL` and downloads the new script from `@downloadURL`. Increase `@version` in `EST.user.js` for each published update. Update checks and automatic installation follow each user's Tampermonkey settings.
 
 ## Scope
 
-The script runs on `https://docsinbox.helpdeskeddy.com/ru/ticket/*`.
+Runs on `https://docsinbox.helpdeskeddy.com/ru/*`.
