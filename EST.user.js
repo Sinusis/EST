@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.7.7
+// @version      1.7.8
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
 // @supportURL   https://github.com/Sinusis/EST/issues
@@ -385,9 +385,11 @@
 
         installStyles() {
             GM_addStyle(`
-                .est-ticket-color-trigger { appearance: none !important; position: relative !important; top: auto !important; right: auto !important; transform: none !important; flex: none !important; box-sizing: border-box !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 25px !important; height: 22px !important; margin: 0 4px 0 2px !important; padding: 0 !important; border: 1px solid #23869b !important; border-radius: 4px !important; background: linear-gradient(135deg, var(--est-mark-color), #fff) !important; color: #23869b !important; font: 14px/1 Arial,sans-serif !important; cursor: pointer !important; box-shadow: 0 1px 2px #0001 !important; }
-                .est-ticket-color-trigger::after { content: '⌄'; margin-left: 1px; color: #23869b; font: 12px/1 Arial,sans-serif; }
-                .est-ticket-color-trigger:hover { border-color: #176f81 !important; color: #176f81 !important; box-shadow: 0 1px 4px #0002 !important; }
+                td.est-ticket-color-host { white-space: nowrap !important; }
+                .est-ticket-color-trigger { appearance: none !important; position: static !important; flex: none !important; vertical-align: middle !important; box-sizing: border-box !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 4px !important; width: 28px !important; height: 20px !important; margin: 0 0 0 5px !important; padding: 0 3px !important; border: 1px solid #dcdfe6 !important; border-radius: 4px !important; background: #fff !important; color: #606266 !important; cursor: pointer !important; box-shadow: none !important; }
+                .est-ticket-color-trigger::before { content: ''; display: block; flex: none; width: 8px; height: 8px; box-sizing: border-box; border: 1px solid #aeb4bc; border-radius: 50%; background: var(--est-mark-color, transparent); }
+                .est-ticket-color-trigger::after { content: ''; display: block; flex: none; width: 5px; height: 5px; margin-top: -3px; border-right: 1px solid currentColor; border-bottom: 1px solid currentColor; transform: rotate(45deg); }
+                .est-ticket-color-trigger:hover { border-color: #23869b !important; color: #23869b !important; background: #f5fbfc !important; }
                 .est-ticket-color-trigger[hidden] { display: none !important; }
                 .est-ticket-color-marked { background-image: linear-gradient(90deg, var(--est-ticket-mark-gradient)) !important; }
                 .el-table__body tr.est-ticket-color-marked > td { background-color: transparent !important; background-image: none !important; }
@@ -423,6 +425,7 @@
                 // avoids the subject hover preview and the variable-width message count.
                 const host = row.children[1];
                 if (!host) continue;
+                host.classList.add('est-ticket-color-host');
                 if (!button) {
                     button = document.createElement('button');
                     button.type = 'button';
@@ -431,7 +434,7 @@
                 if (button.type !== 'button') button.type = 'button';
                 if (button.title !== 'Цветовая метка заявки') button.title = 'Цветовая метка заявки';
                 if (button.getAttribute('aria-label') !== 'Цветовая метка заявки') button.setAttribute('aria-label', 'Цветовая метка заявки');
-                if (button.textContent !== '🎨') button.textContent = '🎨';
+                if (button.textContent) button.textContent = '';
                 button.onclick = event => {
                     event.preventDefault();
                     event.stopPropagation();
@@ -683,7 +686,7 @@
                             </div>
                         </div>
                     </section>
-                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.7.7</footer>
+                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.7.8</footer>
                 </div>`;
             GM_addStyle(`
                 .est-settings-page { position: fixed; z-index: 2147483000; top: 0; left: 294px; right: 0; bottom: 0; box-sizing: border-box; border-left: 1px solid #e4e7ed; overflow: auto; background: #fff; color: #303133; font: 14px/1.5 'Helvetica Neue',Helvetica,Arial,sans-serif; }
