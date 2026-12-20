@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      10.2
+// @version      1.0
 // @description  Modular userscript toolkit for HelpDeskEddy. Current module: emoji hotbar.
 // @homepageURL  https://github.com/Sinusis/EST
 // @supportURL   https://github.com/Sinusis/EST/issues
@@ -199,6 +199,7 @@
 
     new EmojiHotbar();
 })();
+
 
 
 
