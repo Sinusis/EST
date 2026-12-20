@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.7.4
+// @version      1.7.5
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
 // @supportURL   https://github.com/Sinusis/EST/issues
@@ -411,10 +411,10 @@
                     button.type = 'button';
                     button.className = 'est-ticket-color-trigger';
                 }
-                button.type = 'button';
-                button.title = 'Цветовая метка заявки';
-                button.setAttribute('aria-label', 'Цветовая метка заявки');
-                button.textContent = '🎨';
+                if (button.type !== 'button') button.type = 'button';
+                if (button.title !== 'Цветовая метка заявки') button.title = 'Цветовая метка заявки';
+                if (button.getAttribute('aria-label') !== 'Цветовая метка заявки') button.setAttribute('aria-label', 'Цветовая метка заявки');
+                if (button.textContent !== '🎨') button.textContent = '🎨';
                 button.onclick = event => {
                     event.preventDefault();
                     event.stopPropagation();
@@ -425,8 +425,9 @@
                     if (count) host.insertBefore(button, count);
                     else host.append(button);
                 }
-                button.hidden = !this.enabled;
-                button.style.setProperty('--est-mark-color', this.assignments[id] || 'transparent');
+                if (button.hidden !== !this.enabled) button.hidden = !this.enabled;
+                const markColor = this.assignments[id] || 'transparent';
+                if (button.style.getPropertyValue('--est-mark-color') !== markColor) button.style.setProperty('--est-mark-color', markColor);
                 this.applyRow(row, id);
             }
         }
@@ -673,7 +674,7 @@
                             </div>
                         </div>
                     </section>
-                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.7.4</footer>
+                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.7.5</footer>
                 </div>`;
             GM_addStyle(`
                 .est-settings-page { position: fixed; z-index: 2147483000; top: 0; left: 294px; right: 0; bottom: 0; box-sizing: border-box; border-left: 1px solid #e4e7ed; overflow: auto; background: #fff; color: #303133; font: 14px/1.5 'Helvetica Neue',Helvetica,Arial,sans-serif; }
