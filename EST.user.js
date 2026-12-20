@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.5
+// @version      1.5.1
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
 // @supportURL   https://github.com/Sinusis/EST/issues
@@ -330,6 +330,36 @@
 
     const hotbar = new EmojiHotbar();
     new SettingsPage(hotbar);
+    installFilterSeparators();
+
+    function installFilterSeparators() {
+        GM_addStyle(`
+            .est-filter-divider-before,
+            .est-filter-divider-after { position: relative !important; }
+            .est-filter-divider-before { margin-top: 9px !important; }
+            .est-filter-divider-after { margin-bottom: 9px !important; }
+            .est-filter-divider-before::before,
+            .est-filter-divider-after::after {
+                content: ''; position: absolute; left: 0; right: 0;
+                border-top: 1px solid #dfe3e8; pointer-events: none;
+            }
+            .est-filter-divider-before::before { top: -5px; }
+            .est-filter-divider-after::after { bottom: -5px; }
+        `);
+
+        const decorate = () => {
+            for (const link of document.querySelectorAll('a[href*="/ru/ticket/list/filter/id/"]')) {
+                const label = link.textContent.replace(/\s+/g, ' ').trim();
+                if (label.includes('Мои')) link.classList.add('est-filter-divider-after');
+                if (['Неприсвоенные Л2', 'Даниил Алиферович', 'Ключевые клиенты'].some(name => label.includes(name))) {
+                    link.classList.add('est-filter-divider-before');
+                }
+            }
+        };
+
+        decorate();
+        new MutationObserver(decorate).observe(document.body, { childList: true, subtree: true });
+    }
 })();
 
 
