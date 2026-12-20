@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.7.2
+// @version      1.7.3
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
 // @supportURL   https://github.com/Sinusis/EST/issues
@@ -405,7 +405,7 @@
                 if (!id) continue;
                 let button = row.querySelector('.est-ticket-color-trigger');
                 if (!button) {
-                    const host = row.querySelector('td.ticket-list-column-title .cell');
+                    const host = row.querySelector('.ticket-list-column-title__container');
                     if (!host) continue;
                     button = document.createElement('button');
                     button.type = 'button';
@@ -449,7 +449,12 @@
             popup.className = 'est-ticket-color-popup';
             popup.setAttribute('role', 'menu');
             const rect = button.getBoundingClientRect();
-            popup.style.left = `${Math.max(8, rect.left - 10 - (this.colors.length * 26 + 40))}px`;
+            const listLeft = document.querySelector('.ticket-list')?.getBoundingClientRect().left || 0;
+            const popupWidth = this.colors.length * 26 + 42;
+            let left = rect.left - popupWidth - 8;
+            if (left < listLeft + 8) left = rect.right + 8;
+            if (left + popupWidth > innerWidth - 8) left = Math.max(listLeft + 8, innerWidth - popupWidth - 8);
+            popup.style.left = `${left}px`;
             popup.style.top = `${Math.max(8, Math.min(innerHeight - 44, rect.top + (rect.height - 36) / 2))}px`;
             this.colors.forEach(color => {
                 const swatch = document.createElement('button');
@@ -653,7 +658,7 @@
                             </div>
                         </div>
                     </section>
-                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.7.2</footer>
+                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.7.3</footer>
                 </div>`;
             GM_addStyle(`
                 .est-settings-page { position: fixed; z-index: 2147483000; top: 0; left: 294px; right: 0; bottom: 0; box-sizing: border-box; border-left: 1px solid #e4e7ed; overflow: auto; background: #fff; color: #303133; font: 14px/1.5 'Helvetica Neue',Helvetica,Arial,sans-serif; }
@@ -687,14 +692,12 @@
                 .est-ticket-color-plus { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border: 1px dashed #aeb4bc; border-radius: 4px; background: #fff; color: #606266; font: 20px/18px Arial,sans-serif; cursor: pointer; overflow: hidden; }
                 .est-ticket-color-plus:hover { border-color: #23869b; color: #23869b; }
                 .est-ticket-color-plus input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-                .ticket-list-column-title .cell { position: relative; }
-                .ticket-list-column-title .ticket-list-column-title__center { padding-right: 22px !important; }
-                .est-ticket-color-trigger { position: absolute; z-index: 2; top: 50%; right: 4px; transform: translateY(-50%); box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 1px solid #dcdfe6; border-radius: 4px; background: linear-gradient(135deg, var(--est-mark-color), #fff); color: #606266; font: 13px/1 Arial,sans-serif; cursor: pointer; }
+                .est-ticket-color-trigger { position: relative; top: auto; right: auto; transform: none; flex: none; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin-left: 4px; padding: 0; border: 1px solid #dcdfe6; border-radius: 4px; background: linear-gradient(135deg, var(--est-mark-color), #fff); color: #606266; font: 13px/1 Arial,sans-serif; cursor: pointer; }
                 .est-ticket-color-trigger::after { content: '▾'; text-shadow: 0 1px #fff; }
                 .est-ticket-color-trigger:hover { border-color: #23869b; color: #23869b; }
                 .est-ticket-color-trigger[hidden] { display: none; }
                 .est-ticket-color-popup { position: fixed; z-index: 2147483001; display: flex; align-items: center; gap: 6px; padding: 8px; border: 1px solid #dcdfe6; border-radius: 6px; background: #fff; box-shadow: 0 2px 12px #0002; }
-                .est-ticket-color-swatch { flex: none; width: 20px; height: 20px; padding: 0; border: 1px solid #c0c4cc; border-radius: 4px; cursor: pointer; }
+                .est-ticket-color-swatch { flex: none; width: 20px; height: 20px; padding: 0; border: 1px solid #c0c4cc; border-radius: 5px; box-shadow: 0 0 0 2px #fff; outline: 1px solid #dcdfe6; cursor: pointer; }
                 .est-ticket-color-clear { width: 20px; height: 20px; padding: 0; border: 1px solid #dcdfe6; border-radius: 4px; background: #fff; color: #606266; font-size: 16px; line-height: 16px; cursor: pointer; }
                 .est-settings-footer { margin-top: 12px; color: #909399; font-size: 12px; }
                 @media (max-width: 760px) { .est-settings-page { left: 64px; } .est-settings-header { align-items: flex-start; flex-direction: column; gap: 10px; } .est-settings-shell { margin: 20px auto; } }
