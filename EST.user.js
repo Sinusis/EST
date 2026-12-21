@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.8.2
+// @version      1.8.3
 // @author       https://t.me/LasqaMortale
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
@@ -1698,6 +1698,12 @@
                     color: var(--est-theme-text) !important;
                     border-color: var(--est-theme-border) !important;
                 }
+                html[data-est-theme="dark"] .el-table::before,
+                html[data-est-theme="dark"] .el-table::after,
+                html[data-est-theme="dark"] .el-table__fixed::before,
+                html[data-est-theme="dark"] .el-table__fixed-right::before {
+                    background-color: var(--est-theme-border) !important;
+                }
                 html[data-est-theme="dark"] .el-table__body tr { background-color: var(--est-theme-surface) !important; }
                 html[data-est-theme="dark"] .el-table__body tr.el-table__row--striped { background-color: #1c2631 !important; }
                 html[data-est-theme="dark"] .el-table__body tr.hover-row > td.el-table__cell { background-color: var(--est-theme-hover) !important; }
@@ -2347,7 +2353,7 @@
                             </div>
                         </div>
                     </section>
-                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.8.2</footer>
+                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.8.3</footer>
                 </div>`;
             GM_addStyle(`
                 .est-settings-page { position: fixed; z-index: 2147483000; top: 0; left: 294px; right: 0; bottom: 0; box-sizing: border-box; border-left: 1px solid #e4e7ed; overflow: auto; background: #fff; color: #303133; font: 14px/1.5 'Helvetica Neue',Helvetica,Arial,sans-serif; }
