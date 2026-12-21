@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.9.2
+// @version      1.9.3
 // @author       https://t.me/LasqaMortale
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
@@ -2253,7 +2253,7 @@
     class CustomBackgroundsModule {
         constructor() {
             this.enabled = GM_getValue('est_module_custom_backgrounds_enabled', false) === true;
-            this.strength = Math.min(35, Math.max(5, Number(GM_getValue('est_custom_background_strength', 18)) || 18));
+            this.strength = Math.min(100, Math.max(30, Number(GM_getValue('est_custom_background_strength', 65)) || 65));
             this.images = { filters: null, tickets: null };
             this.imageDataUrls = { filters: null, tickets: null };
             this.dataUrlPromises = { filters: null, tickets: null };
@@ -2273,54 +2273,76 @@
             GM_addStyle(`
                 html[data-est-background-filters="true"]:not([data-est-theme="dark"]) [data-est-custom-background-target="filters"] {
                     background-color: transparent !important;
-                    background-image: linear-gradient(var(--est-background-overlay-light), var(--est-background-overlay-light)), var(--est-background-image-filters) !important;
+                    background-image: var(--est-background-image-filters) !important;
                     background-repeat: no-repeat !important;
                     background-size: cover !important;
                     background-position: center top !important;
                 }
                 html[data-est-background-filters="true"][data-est-theme="dark"] [data-est-custom-background-target="filters"] {
                     background-color: transparent !important;
-                    background-image: linear-gradient(var(--est-background-overlay-dark), var(--est-background-overlay-dark)), var(--est-background-image-filters) !important;
+                    background-image: var(--est-background-image-filters) !important;
                     background-repeat: no-repeat !important;
                     background-size: cover !important;
                     background-position: center top !important;
                 }
                 html[data-est-background-filters="true"] [data-est-custom-background-target="filters"],
                 html[data-est-background-filters="true"] [data-est-custom-background-target="filters"] .el-table,
+                html[data-est-background-filters="true"] [data-est-custom-background-target="filters"] .el-table__inner-wrapper,
                 html[data-est-background-filters="true"] [data-est-custom-background-target="filters"] .el-table__body-wrapper,
                 html[data-est-background-filters="true"] [data-est-custom-background-target="filters"] .el-table__body,
                 html[data-est-background-filters="true"] [data-est-custom-background-target="filters"] .el-table__empty-block,
+                html[data-est-background-filters="true"] [data-est-custom-background-target="filters"] .el-scrollbar,
+                html[data-est-background-filters="true"] [data-est-custom-background-target="filters"] .el-scrollbar__wrap,
+                html[data-est-background-filters="true"] [data-est-custom-background-target="filters"] .el-scrollbar__view,
                 html[data-est-background-filters="true"] [data-est-custom-background-target="filters"] .el-table__fixed,
                 html[data-est-background-filters="true"] [data-est-custom-background-target="filters"] .el-table__fixed-right {
                     background-color: transparent !important;
                 }
                 html[data-est-background-filters="true"]:not([data-est-theme="dark"]) [data-est-custom-background-target="filters"] .el-table__body tr {
-                    background-color: rgba(255,255,255,.3) !important;
+                    background-color: rgba(255,255,255,var(--est-background-element-opacity, .65)) !important;
                 }
                 html[data-est-background-filters="true"]:not([data-est-theme="dark"]) [data-est-custom-background-target="filters"] .el-table__body tr.el-table__row--striped {
-                    background-color: rgba(255,255,255,.48) !important;
+                    background-color: rgba(245,248,251,var(--est-background-element-opacity, .65)) !important;
                 }
                 html[data-est-background-filters="true"][data-est-theme="dark"] [data-est-custom-background-target="filters"] .el-table__body tr {
-                    background-color: rgba(25,34,45,.3) !important;
+                    background-color: rgba(25,34,45,var(--est-background-element-opacity, .65)) !important;
                 }
                 html[data-est-background-filters="true"][data-est-theme="dark"] [data-est-custom-background-target="filters"] .el-table__body tr.el-table__row--striped {
-                    background-color: rgba(30,40,52,.46) !important;
+                    background-color: rgba(30,40,52,var(--est-background-element-opacity, .65)) !important;
                 }
                 html[data-est-background-ticket="true"]:not([data-est-theme="dark"]) [data-est-custom-background-target="tickets"] {
                     background-color: transparent !important;
-                    background-image: linear-gradient(var(--est-background-overlay-light), var(--est-background-overlay-light)), var(--est-background-image-tickets) !important;
+                    background-image: var(--est-background-image-tickets) !important;
                     background-repeat: no-repeat !important;
                     background-size: cover !important;
                     background-position: center top !important;
-                    background-attachment: local !important;
+                    background-attachment: scroll !important;
                 }
                 html[data-est-background-ticket="true"][data-est-theme="dark"] [data-est-custom-background-target="tickets"] {
                     background-color: transparent !important;
-                    background-image: linear-gradient(var(--est-background-overlay-dark), var(--est-background-overlay-dark)), var(--est-background-image-tickets) !important;
+                    background-image: var(--est-background-image-tickets) !important;
                     background-repeat: no-repeat !important;
                     background-size: cover !important;
                     background-position: center top !important;
-                    background-attachment: local !important;
+                    background-attachment: scroll !important;
+                }
+                html[data-est-background-ticket="true"]:not([data-est-theme="dark"]) #ticket-app .ticket-conversation__message-text_user {
+                    background-color: rgba(255,255,255,var(--est-background-element-opacity, .65)) !important;
+                }
+                html[data-est-background-ticket="true"]:not([data-est-theme="dark"]) #ticket-app .ticket-conversation__message-text_staff {
+                    background-color: rgba(235,247,250,var(--est-background-element-opacity, .65)) !important;
+                }
+                html[data-est-background-ticket="true"]:not([data-est-theme="dark"]) #ticket-app .ticket-conversation__message-text_comment {
+                    background-color: rgba(238,245,249,var(--est-background-element-opacity, .65)) !important;
+                }
+                html[data-est-background-ticket="true"][data-est-theme="dark"] #ticket-app .ticket-conversation__message-text_user {
+                    background-color: rgba(41,53,67,var(--est-background-element-opacity, .65)) !important;
+                }
+                html[data-est-background-ticket="true"][data-est-theme="dark"] #ticket-app .ticket-conversation__message-text_staff {
+                    background-color: rgba(48,61,75,var(--est-background-element-opacity, .65)) !important;
+                }
+                html[data-est-background-ticket="true"][data-est-theme="dark"] #ticket-app .ticket-conversation__message-text_comment {
+                    background-color: rgba(38,61,73,var(--est-background-element-opacity, .65)) !important;
                 }
             `);
         }
@@ -2564,7 +2586,7 @@
         }
 
         setStrength(value) {
-            this.strength = Math.min(35, Math.max(5, Number(value) || 18));
+            this.strength = Math.min(100, Math.max(30, Number(value) || 65));
             GM_setValue('est_custom_background_strength', this.strength);
             this.apply();
         }
@@ -2601,17 +2623,14 @@
             if (!this.enabled) {
                 delete root.dataset.estBackgroundFilters;
                 delete root.dataset.estBackgroundTicket;
-                root.style.removeProperty('--est-background-overlay-light');
-                root.style.removeProperty('--est-background-overlay-dark');
+                root.style.removeProperty('--est-background-element-opacity');
                 root.style.removeProperty('--est-background-image-filters');
                 root.style.removeProperty('--est-background-image-tickets');
                 this.refreshTargets();
                 return;
             }
 
-            const overlay = 1 - this.strength / 100;
-            root.style.setProperty('--est-background-overlay-light', `rgba(255,255,255,${overlay})`);
-            root.style.setProperty('--est-background-overlay-dark', `rgba(18,24,32,${overlay})`);
+            root.style.setProperty('--est-background-element-opacity', String(this.strength / 100));
             for (const area of ['filters', 'tickets']) {
                 const datasetKey = area === 'filters' ? 'estBackgroundFilters' : 'estBackgroundTicket';
                 if (!this.images[area]) {
@@ -2817,10 +2836,10 @@
                                     <div class="est-settings-background-status" data-est-background-status="tickets"></div>
                                 </div>
                                 <label class="est-settings-volume">
-                                    <span>Видимость изображения <span data-est-background-strength-value></span></span>
-                                    <input type="range" min="5" max="35" step="1" data-est-background-strength>
+                                    <span>Видимость заявок и сообщений <span data-est-background-strength-value></span></span>
+                                    <input type="range" min="30" max="100" step="1" data-est-background-strength>
                                 </label>
-                                <div class="est-settings-background-note">Изображения уменьшаются максимум до 2560 px по длинной стороне и 4 Мп, сжимаются до 2 МБ перед сохранением. Поверх фона остаётся мягкий слой для читаемости.</div>
+                                <div class="est-settings-background-note">Картинка отображается без затемнения. Ползунок меняет непрозрачность заявок и сообщений: 30% — прозрачнее, 100% — полностью непрозрачно. Изображения уменьшаются максимум до 2560 px по длинной стороне и 4 Мп, сжимаются до 2 МБ перед сохранением.</div>
                             </div>
                         </div>
                         <div class="est-settings-module-block" data-est-module-block>
@@ -2861,7 +2880,7 @@
                             </div>
                         </div>
                     </section>
-                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.9.2</footer>
+                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.9.3</footer>
                 </div>`;
             GM_addStyle(`
                 .est-settings-page { position: fixed; z-index: 2147483000; top: 0; left: 294px; right: 0; bottom: 0; box-sizing: border-box; border-left: 1px solid #e4e7ed; overflow: auto; background: #fff; color: #303133; font: 14px/1.5 'Helvetica Neue',Helvetica,Arial,sans-serif; }
