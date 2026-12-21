@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.7.18
+// @version      1.8.0
 // @author       https://t.me/LasqaMortale
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
@@ -471,7 +471,7 @@
                 }
                 const alpha = this.brightness / 100;
                 element.classList.add('est-ticket-color-tab-marked');
-                element.style.setProperty('--est-ticket-tab-gradient', `rgba(${rgb.r},${rgb.g},${rgb.b},${alpha}) 0%, #fff 100%`);
+                element.style.setProperty('--est-ticket-tab-gradient', `rgba(${rgb.r},${rgb.g},${rgb.b},${alpha}) 0%, var(--est-ticket-mark-fade, #fff) 100%`);
             };
 
             const visibleTabs = Array.isArray(vm.tabsList) ? vm.tabsList : vm.ticketTabs.slice(0, vm.maxTabs);
@@ -501,7 +501,7 @@
             }
             const alpha = this.brightness / 100;
             row.classList.add('est-ticket-color-marked');
-            row.style.setProperty('--est-ticket-mark-gradient', `rgba(${rgb.r},${rgb.g},${rgb.b},${alpha}) 0%, #fff 100%`);
+            row.style.setProperty('--est-ticket-mark-gradient', `rgba(${rgb.r},${rgb.g},${rgb.b},${alpha}) 0%, var(--est-ticket-mark-fade, #fff) 100%`);
         }
 
         openPopup(button, row, id) {
@@ -625,11 +625,1607 @@
         }
     }
 
+    class DarkTheme {
+        constructor() {
+            this.enabled = GM_getValue('est_module_dark_theme_enabled', false) === true;
+            this.frameListeners = new WeakSet();
+            this.frameDocumentObservers = new WeakMap();
+            this.frameObserver = null;
+            this.installStyles();
+            this.apply();
+            this.observeFrames();
+        }
+
+        installStyles() {
+            this.frameStyles = `
+                html[data-est-theme="dark"],
+                html[data-est-theme="dark"] body {
+                    color-scheme: dark !important;
+                    color: #e7edf4 !important;
+                    background: #121820 !important;
+                }
+                html[data-est-theme="dark"] .app,
+                html[data-est-theme="dark"] .layout,
+                html[data-est-theme="dark"] .conversation {
+                    color: #e7edf4 !important;
+                    background: #121820 !important;
+                }
+                html[data-est-theme="dark"] .app .header,
+                html[data-est-theme="dark"] .app .sidebar,
+                html[data-est-theme="dark"] .app #dialog-sidebar,
+                html[data-est-theme="dark"] .app [data-sidebar],
+                html[data-est-theme="dark"] .app .dialogs,
+                html[data-est-theme="dark"] .app .composer-area {
+                    color: #e7edf4 !important;
+                    background: #19222d !important;
+                    border-color: #3c4855 !important;
+                }
+                html[data-est-theme="dark"] .app .chat,
+                html[data-est-theme="dark"] .app .chat > h2,
+                html[data-est-theme="dark"] .app .history-tabs,
+                html[data-est-theme="dark"] .app .history-thread,
+                html[data-est-theme="dark"] .app .history-access {
+                    color: #e7edf4 !important;
+                    background: #121820 !important;
+                    border-color: #3c4855 !important;
+                }
+                html[data-est-theme="dark"] .app .sidebar-heading,
+                html[data-est-theme="dark"] .app #dialog-sidebar,
+                html[data-est-theme="dark"] .app [data-sidebar],
+                html[data-est-theme="dark"] .app .dialog-row,
+                html[data-est-theme="dark"] .app .dialog-item,
+                html[data-est-theme="dark"] .app .history-card,
+                html[data-est-theme="dark"] .app .history-pane,
+                html[data-est-theme="dark"] .app .history-sidebar {
+                    color: #c4ced9 !important;
+                    background: #202b38 !important;
+                    border-color: #3c4855 !important;
+                }
+                html[data-est-theme="dark"] .app .dialog-row:hover,
+                html[data-est-theme="dark"] .app .dialog-item:hover { background: #293747 !important; color: #e7edf4 !important; }
+                html[data-est-theme="dark"] .app .dialog-row.main-dialog,
+                html[data-est-theme="dark"] .app .dialog-row.is-active { background: #263b4b !important; color: #f3f7fb !important; }
+                html[data-est-theme="dark"] .app .message.question {
+                    color: #e7edf4 !important;
+                    background: #263747 !important;
+                    border: 1px solid #465667 !important;
+                }
+                html[data-est-theme="dark"] .app .message.answer,
+                html[data-est-theme="dark"] .app .answer-markdown,
+                html[data-est-theme="dark"] .app .answer-markdown p { color: #e7edf4 !important; }
+                html[data-est-theme="dark"] .app .composer,
+                html[data-est-theme="dark"] .app .history-field,
+                html[data-est-theme="dark"] .app .history-card,
+                html[data-est-theme="dark"] .app .history-grant-row,
+                html[data-est-theme="dark"] .app .history-directory,
+                html[data-est-theme="dark"] .app dialog {
+                    color: #e7edf4 !important;
+                    background: #19222d !important;
+                    border-color: #3c4855 !important;
+                }
+                html[data-est-theme="dark"] .app .answer-markdown a { color: #75c4f4 !important; }
+                html[data-est-theme="dark"] .app .answer-actions,
+                html[data-est-theme="dark"] .app .composer-controls { color: #b6c0cc !important; }
+                html[data-est-theme="dark"] .app .composer,
+                html[data-est-theme="dark"] .app .composer textarea,
+                html[data-est-theme="dark"] .app input,
+                html[data-est-theme="dark"] .app textarea {
+                    color: #e7edf4 !important;
+                    background: #151d27 !important;
+                    border-color: #65778a !important;
+                    caret-color: #e7edf4 !important;
+                }
+                html[data-est-theme="dark"] .app input::placeholder,
+                html[data-est-theme="dark"] .app textarea::placeholder { color: #9aa7b6 !important; }
+                html[data-est-theme="dark"] .app button:not(.primary):not(.danger),
+                html[data-est-theme="dark"] .app .icon-button {
+                    color: #c4ced9 !important;
+                    background: #202b38 !important;
+                    border-color: #526274 !important;
+                }
+                html[data-est-theme="dark"] .app button:not(.primary):not(.danger):hover,
+                html[data-est-theme="dark"] .app .icon-button:hover { color: #f3f7fb !important; background: #293747 !important; }
+                html[data-est-theme="dark"] .app .primary,
+                html[data-est-theme="dark"] .app .send-button { color: #fff !important; background: #1d6e80 !important; border-color: #1d6e80 !important; }
+                html[data-est-theme="dark"] .app .danger { color: #ffb4b4 !important; background: rgba(245,108,108,.14) !important; border-color: rgba(245,108,108,.42) !important; }
+                html[data-est-theme="dark"] .app .notice { color: #f0bf72 !important; background: rgba(230,162,60,.14) !important; border-color: rgba(230,162,60,.36) !important; }
+                html[data-est-theme="dark"] .app .resize-handle,
+                html[data-est-theme="dark"] .app .sidebar-splitter { background: #3c4855 !important; }
+            `;
+            this.contactCardStyles = `
+                html[data-est-theme="dark"],
+                html[data-est-theme="dark"] body {
+                    color-scheme: dark !important;
+                    color: #e7edf4 !important;
+                    background: #151d27 !important;
+                    scrollbar-color: #465667 #19222d !important;
+                }
+                html[data-est-theme="dark"] body,
+                html[data-est-theme="dark"] #app,
+                html[data-est-theme="dark"] .app,
+                html[data-est-theme="dark"] .container,
+                html[data-est-theme="dark"] .el-main,
+                html[data-est-theme="dark"] .contact-card,
+                html[data-est-theme="dark"] .contact-card__body,
+                html[data-est-theme="dark"] .contact-card__content,
+                html[data-est-theme="dark"] .contact-card__section,
+                html[data-est-theme="dark"] .contact-card__tabs,
+                html[data-est-theme="dark"] .profile-card,
+                html[data-est-theme="dark"] .user-card {
+                    color: #e7edf4 !important;
+                    background-color: #151d27 !important;
+                    border-color: #3c4855 !important;
+                }
+                html[data-est-theme="dark"] h1,
+                html[data-est-theme="dark"] h2,
+                html[data-est-theme="dark"] h3,
+                html[data-est-theme="dark"] h4,
+                html[data-est-theme="dark"] label,
+                html[data-est-theme="dark"] p,
+                html[data-est-theme="dark"] .el-form-item__label,
+                html[data-est-theme="dark"] .el-descriptions__label,
+                html[data-est-theme="dark"] .el-descriptions__content,
+                html[data-est-theme="dark"] .el-tabs__item,
+                html[data-est-theme="dark"] .el-collapse-item__header {
+                    color: #c4ced9 !important;
+                }
+                html[data-est-theme="dark"] body :where(div,span,li,small,strong,em,dt,dd,th,td):not([class*="status"]):not([class*="Status"]):not([class*="el-icon"]):not(.el-tag) {
+                    color: #c4ced9 !important;
+                }
+                html[data-est-theme="dark"] a { color: #75c4f4 !important; }
+                html[data-est-theme="dark"] a:hover { color: #a4d9fb !important; }
+                html[data-est-theme="dark"] .el-card,
+                html[data-est-theme="dark"] .el-tabs__header,
+                html[data-est-theme="dark"] .el-tabs__nav,
+                html[data-est-theme="dark"] .el-tabs__content,
+                html[data-est-theme="dark"] .el-tab-pane,
+                html[data-est-theme="dark"] .el-collapse,
+                html[data-est-theme="dark"] .el-collapse-item__header,
+                html[data-est-theme="dark"] .el-collapse-item__wrap,
+                html[data-est-theme="dark"] .el-descriptions__body,
+                html[data-est-theme="dark"] .el-descriptions__table,
+                html[data-est-theme="dark"] .el-table,
+                html[data-est-theme="dark"] .el-table th.el-table__cell,
+                html[data-est-theme="dark"] .el-table td.el-table__cell {
+                    color: #c4ced9 !important;
+                    background: #19222d !important;
+                    border-color: #3c4855 !important;
+                }
+                html[data-est-theme="dark"] .el-tabs__item.is-active {
+                    color: #e7edf4 !important;
+                    background: #202b38 !important;
+                    border-color: #3c4855 !important;
+                }
+                html[data-est-theme="dark"] .el-tabs__active-bar { background-color: #75c4f4 !important; }
+                html[data-est-theme="dark"] .el-tabs__nav-wrap::after { background-color: #3c4855 !important; }
+                html[data-est-theme="dark"] a[href^="mailto:"],
+                html[data-est-theme="dark"] [class*="email"] {
+                    color: #a6e0ff !important;
+                }
+                html[data-est-theme="dark"] a[href^="mailto:"] {
+                    background: #202b38 !important;
+                    border: 1px solid #465667 !important;
+                    border-radius: 20px !important;
+                }
+                html[data-est-theme="dark"] .el-button:not(.el-button--primary):not(.el-button--success):not(.el-button--warning):not(.el-button--danger):not(.el-button--text) {
+                    color: #d3dce5 !important;
+                    background: #202b38 !important;
+                    border-color: #526274 !important;
+                    box-shadow: none !important;
+                }
+                html[data-est-theme="dark"] .el-button:not(.el-button--primary):hover { background: #293747 !important; border-color: #65778a !important; }
+                html[data-est-theme="dark"] .el-button--primary {
+                    color: #fff !important;
+                    background: #1d6e80 !important;
+                    border-color: #1d6e80 !important;
+                }
+                html[data-est-theme="dark"] body button:not(.primary):not(.danger):not(.el-button--primary):not(.el-button--text) {
+                    color: #d3dce5 !important;
+                    background: #202b38 !important;
+                    border-color: #526274 !important;
+                    box-shadow: none !important;
+                }
+                html[data-est-theme="dark"] .el-input__inner,
+                html[data-est-theme="dark"] .el-textarea__inner,
+                html[data-est-theme="dark"] .el-select .el-input__inner {
+                    color: #e7edf4 !important;
+                    background: #151d27 !important;
+                    border-color: #65778a !important;
+                    caret-color: #e7edf4 !important;
+                }
+                html[data-est-theme="dark"] .el-tag {
+                    color: #d3dce5 !important;
+                    background: #202b38 !important;
+                    border-color: #526274 !important;
+                }
+                html[data-est-theme="dark"] .el-tag__close { color: #d3dce5 !important; background: #435160 !important; }
+                html[data-est-theme="dark"] .el-tag__close:hover { color: #f6f8fa !important; background: #65778a !important; }
+                html[data-est-theme="dark"] .el-dialog,
+                html[data-est-theme="dark"] .el-popover,
+                html[data-est-theme="dark"] .el-select-dropdown,
+                html[data-est-theme="dark"] .el-dropdown-menu {
+                    color: #e7edf4 !important;
+                    background: #202b38 !important;
+                    border-color: #465667 !important;
+                }
+                html[data-est-theme="dark"] *::-webkit-scrollbar { width: 9px; height: 9px; }
+                html[data-est-theme="dark"] *::-webkit-scrollbar-track { background: #19222d !important; }
+                html[data-est-theme="dark"] *::-webkit-scrollbar-thumb { background: #465667 !important; border: 2px solid #19222d !important; border-radius: 8px; }
+                html[data-est-theme="dark"] *::-webkit-scrollbar-thumb:hover { background: #65778a !important; }
+            `;
+            // Докс рендерится внутри открытого Shadow DOM. Обычные стили страницы
+            // туда не проходят, поэтому используем тот же набор стилей с :host.
+            this.assistantShadowStyles = this.frameStyles.replace(/html\[data-est-theme="dark"\]/g, ':host');
+            GM_addStyle(this.frameStyles);
+            GM_addStyle(`
+                html[data-est-theme="dark"] {
+                    color-scheme: dark !important;
+                    --menu-background: #24384a !important;
+                    --menu-item-background: transparent !important;
+                    --menu-item-color-hover: #f3f7fb !important;
+                    --menu-item-background-hover: #344f63 !important;
+                    --est-theme-page: #121820;
+                    --est-theme-surface: #19222d;
+                    --est-theme-raised: #202b38;
+                    --est-theme-hover: #293747;
+                    --est-theme-selected: #263b4b;
+                    --est-theme-border: #3c4855;
+                    --est-theme-border-strong: #65778a;
+                    --est-theme-text: #e7edf4;
+                    --est-theme-text-secondary: #b6c0cc;
+                    --est-theme-text-muted: #8f9cab;
+                    --est-theme-link: #75c4f4;
+                    --est-theme-accent: #1d6e80;
+                    --est-ticket-mark-fade: transparent;
+                    --el-plus-bg-color: #19222d !important;
+                    --el-plus-bg-color-page: #121820 !important;
+                    --el-plus-bg-color-overlay: #202b38 !important;
+                    --el-plus-text-color-primary: #e7edf4 !important;
+                    --el-plus-text-color-regular: #c4ced9 !important;
+                    --el-plus-text-color-secondary: #9aa7b6 !important;
+                    --el-plus-text-color-placeholder: #8593a2 !important;
+                    --el-plus-text-color-disabled: #697787 !important;
+                    --el-plus-border-color: #344252 !important;
+                    --el-plus-border-color-light: #2d3947 !important;
+                    --el-plus-border-color-lighter: #283441 !important;
+                    --el-plus-border-color-extra-light: #25303c !important;
+                    --el-plus-border-color-dark: #65778a !important;
+                    --el-plus-border-color-darker: #708195 !important;
+                    --el-plus-fill-color: #202b38 !important;
+                    --el-plus-fill-color-light: #1e2935 !important;
+                    --el-plus-fill-color-lighter: #1b2530 !important;
+                    --el-plus-fill-color-extra-light: #19232d !important;
+                    --el-plus-fill-color-dark: #293645 !important;
+                    --el-plus-fill-color-darker: #303e4d !important;
+                    --el-plus-fill-color-blank: #19222d !important;
+                    --el-plus-color-primary: #1d6e80 !important;
+                    --el-plus-color-primary-light-3: #438b9a !important;
+                    --el-plus-color-primary-light-5: #326675 !important;
+                    --el-plus-color-primary-light-7: #284b57 !important;
+                    --el-plus-color-primary-light-8: #223b45 !important;
+                    --el-plus-color-primary-light-9: #1d3038 !important;
+                    --el-plus-box-shadow: 0 12px 32px rgba(0,0,0,.28), 0 8px 20px rgba(0,0,0,.22) !important;
+                    --el-plus-box-shadow-light: 0 0 12px rgba(0,0,0,.28) !important;
+                    --el-plus-box-shadow-lighter: 0 0 6px rgba(0,0,0,.22) !important;
+                    --el-plus-box-shadow-dark: 0 16px 48px rgba(0,0,0,.42), 0 12px 32px rgba(0,0,0,.3) !important;
+                    --el-plus-mask-color: rgba(7, 11, 16, .86) !important;
+                    --el-plus-mask-color-extra-light: rgba(7, 11, 16, .35) !important;
+                    --el-bg-color: #19222d !important;
+                    --el-bg-color-page: #121820 !important;
+                    --el-bg-color-overlay: #202b38 !important;
+                    --el-text-color-primary: #e7edf4 !important;
+                    --el-text-color-regular: #c4ced9 !important;
+                    --el-text-color-secondary: #9aa7b6 !important;
+                    --el-text-color-placeholder: #8593a2 !important;
+                    --el-text-color-disabled: #697787 !important;
+                    --el-border-color: #344252 !important;
+                    --el-border-color-light: #2d3947 !important;
+                    --el-border-color-lighter: #283441 !important;
+                    --el-fill-color: #202b38 !important;
+                    --el-fill-color-light: #1e2935 !important;
+                    --el-fill-color-lighter: #1b2530 !important;
+                    --el-fill-color-blank: #19222d !important;
+                    --el-color-primary: #1d6e80 !important;
+                    --el-color-primary-light-9: #1d3038 !important;
+                    --el-box-shadow-light: 0 0 12px rgba(0,0,0,.28) !important;
+                    --el-db-color-primary: #1d6e80 !important;
+                    --el-db-color-primary-rgb: 29, 110, 128 !important;
+                    --el-db-color-primary-light-3: #438b9a !important;
+                    --el-db-color-primary-light-5: #326675 !important;
+                    --el-db-color-primary-light-7: #284b57 !important;
+                    --el-db-color-primary-light-8: #223b45 !important;
+                    --el-db-color-primary-light-9: #1d3038 !important;
+                    --el-db-color-primary-dark-2: #175c6c !important;
+                    --el-db-bg-color: #19222d !important;
+                    --el-db-bg-color-page: #121820 !important;
+                    --el-db-bg-color-overlay: #202b38 !important;
+                    --el-db-text-color-primary: #e7edf4 !important;
+                    --el-db-text-color-regular: #c4ced9 !important;
+                    --el-db-text-color-secondary: #9aa7b6 !important;
+                    --el-db-text-color-placeholder: #8593a2 !important;
+                    --el-db-text-color-disabled: #697787 !important;
+                    --el-db-border-color: #3c4b5a !important;
+                    --el-db-border-color-light: #344252 !important;
+                    --el-db-border-color-lighter: #2d3947 !important;
+                    --el-db-border-color-extra-light: #283441 !important;
+                    --el-db-border-color-dark: #65778a !important;
+                    --el-db-border-color-darker: #708195 !important;
+                    --el-db-fill-color: #202b38 !important;
+                    --el-db-fill-color-light: #1e2935 !important;
+                    --el-db-fill-color-lighter: #1b2530 !important;
+                    --el-db-fill-color-extra-light: #19232d !important;
+                    --el-db-fill-color-dark: #293645 !important;
+                    --el-db-fill-color-darker: #303e4d !important;
+                    --el-db-fill-color-blank: #19222d !important;
+                    --el-db-disabled-bg-color: #1b2530 !important;
+                    --el-db-disabled-text-color: #8593a2 !important;
+                    --el-db-disabled-border-color: #344252 !important;
+                    --el-db-mask-color: rgba(7,11,16,.86) !important;
+                    --el-db-mask-color-extra-light: rgba(7,11,16,.35) !important;
+                    --el-db-box-shadow: 0 12px 32px rgba(0,0,0,.28), 0 8px 20px rgba(0,0,0,.22) !important;
+                    --el-db-box-shadow-light: 0 0 12px rgba(0,0,0,.28) !important;
+                    --el-db-box-shadow-lighter: 0 0 6px rgba(0,0,0,.22) !important;
+                    --el-db-box-shadow-dark: 0 16px 48px rgba(0,0,0,.42), 0 12px 32px rgba(0,0,0,.3) !important;
+                    --ticket-secondary-button-background-hover: #293747;
+                    scrollbar-color: #465667 #19222d;
+                }
+
+                html[data-est-theme="dark"],
+                html[data-est-theme="dark"] body {
+                    color-scheme: dark !important;
+                    background: var(--est-theme-page) !important;
+                    color: var(--est-theme-text) !important;
+                }
+                html[data-est-theme="dark"] *::-webkit-scrollbar { width: 9px; height: 9px; }
+                html[data-est-theme="dark"] *::-webkit-scrollbar-track { background: #19222d !important; }
+                html[data-est-theme="dark"] *::-webkit-scrollbar-thumb {
+                    background: #465667 !important;
+                    border: 2px solid #19222d !important;
+                    border-radius: 8px;
+                }
+                html[data-est-theme="dark"] *::-webkit-scrollbar-thumb:hover { background: #65778a !important; }
+
+                html[data-est-theme="dark"] .container,
+                html[data-est-theme="dark"] .container__sidebar-menu,
+                html[data-est-theme="dark"] .container__content,
+                html[data-est-theme="dark"] .hde-tickets,
+                html[data-est-theme="dark"] #ticket-app,
+                html[data-est-theme="dark"] #ticket-app .ticket-container,
+                html[data-est-theme="dark"] #ticket-app .ticket-list,
+                html[data-est-theme="dark"] #ticket-app .ticket,
+                html[data-est-theme="dark"] #ticket-app .ticket-detail,
+                html[data-est-theme="dark"] #ticket-app .ticket-conversation,
+                html[data-est-theme="dark"] #ticket-app .ticket-conversation__messages,
+                html[data-est-theme="dark"] #ticket-app .ticket-detail__history {
+                    background-color: var(--est-theme-page) !important;
+                    color: var(--est-theme-text) !important;
+                }
+                html[data-est-theme="dark"] .app,
+                html[data-est-theme="dark"] .app .header,
+                html[data-est-theme="dark"] .app .layout,
+                html[data-est-theme="dark"] .app #dialog-sidebar,
+                html[data-est-theme="dark"] .app [data-sidebar],
+                html[data-est-theme="dark"] .app .chat,
+                html[data-est-theme="dark"] .app .conversation,
+                html[data-est-theme="dark"] .app .composer-area {
+                    color: var(--est-theme-text) !important;
+                    background-color: var(--est-theme-surface) !important;
+                    border-color: var(--est-theme-border) !important;
+                }
+                html[data-est-theme="dark"] .app .layout,
+                html[data-est-theme="dark"] .app .conversation { background-color: var(--est-theme-page) !important; }
+                html[data-est-theme="dark"] .app .dialog-row,
+                html[data-est-theme="dark"] .app .dialog-item,
+                html[data-est-theme="dark"] .app .history-card,
+                html[data-est-theme="dark"] .app .history-pane,
+                html[data-est-theme="dark"] .app .history-sidebar,
+                html[data-est-theme="dark"] .app .composer,
+                html[data-est-theme="dark"] .app .composer textarea {
+                    color: var(--est-theme-text-secondary) !important;
+                    background-color: var(--est-theme-raised) !important;
+                    border-color: var(--est-theme-border) !important;
+                }
+                html[data-est-theme="dark"] .app .message.question {
+                    color: var(--est-theme-text) !important;
+                    background-color: #263747 !important;
+                    border-color: var(--est-theme-border-strong) !important;
+                }
+                html[data-est-theme="dark"] .app .answer-markdown a { color: var(--est-theme-link) !important; }
+                html[data-est-theme="dark"] .app button:not(.primary):not(.danger),
+                html[data-est-theme="dark"] .app .icon-button {
+                    color: var(--est-theme-text-secondary) !important;
+                    background-color: var(--est-theme-raised) !important;
+                    border-color: var(--est-theme-border-strong) !important;
+                }
+                html[data-est-theme="dark"] .app button:not(.primary):not(.danger):hover,
+                html[data-est-theme="dark"] .app .icon-button:hover {
+                    color: var(--est-theme-text) !important;
+                    background-color: var(--est-theme-hover) !important;
+                }
+                html[data-est-theme="dark"] .app .primary,
+                html[data-est-theme="dark"] .app .send-button {
+                    color: #fff !important;
+                    background-color: var(--est-theme-accent) !important;
+                    border-color: var(--est-theme-accent) !important;
+                }
+
+                html[data-est-theme="dark"] #ticket-app .ticket-sidebar,
+                html[data-est-theme="dark"] #ticket-app .ticket-topbar,
+                html[data-est-theme="dark"] #ticket-app .ticket-tabs,
+                html[data-est-theme="dark"] #ticket-app .ticket-list__heading,
+                html[data-est-theme="dark"] #ticket-app .ticket-detail__title,
+                html[data-est-theme="dark"] #ticket-app .ticket-detail__editor,
+                html[data-est-theme="dark"] #ticket-app .ticket-editor__with-borders {
+                    background-color: var(--est-theme-surface) !important;
+                    color: var(--est-theme-text) !important;
+                    border-color: var(--est-theme-border) !important;
+                }
+
+                /* Navigation rail and its profile menu use separate app components. */
+                html[data-est-theme="dark"] .menu,
+                html[data-est-theme="dark"] .menu__items,
+                html[data-est-theme="dark"] .menu__items_bottom,
+                html[data-est-theme="dark"] .menu-plugins__background {
+                    background-color: #24384a !important;
+                    border-color: var(--est-theme-border) !important;
+                }
+                html[data-est-theme="dark"] .menu__item {
+                    color: var(--est-theme-text-secondary) !important;
+                    transition: background-color .15s ease, color .15s ease;
+                }
+                html[data-est-theme="dark"] .menu__item .menu__item-icon,
+                html[data-est-theme="dark"] .menu__item .menu__item-name { color: inherit !important; }
+                html[data-est-theme="dark"] .menu__item:hover,
+                html[data-est-theme="dark"] .menu__item.is-active {
+                    color: #f3f7fb !important;
+                    background-color: #344f63 !important;
+                }
+                html[data-est-theme="dark"] .menu a.menu__item:focus,
+                html[data-est-theme="dark"] .menu a.menu__item:focus:not(:focus-visible) {
+                    outline: 0 !important;
+                    box-shadow: none !important;
+                }
+                html[data-est-theme="dark"] .menu__item_profile { border-top-color: var(--est-theme-border) !important; }
+                html[data-est-theme="dark"] .contact-card-drawer__panel {
+                    color: var(--est-theme-text) !important;
+                    background: var(--est-theme-surface) !important;
+                    border-color: var(--est-theme-border) !important;
+                    box-shadow: -12px 0 36px rgba(0,0,0,.32) !important;
+                }
+                html[data-est-theme="dark"] .contact-card-drawer__iframe {
+                    display: block;
+                    background: var(--est-theme-surface) !important;
+                    border: 0 !important;
+                }
+                html[data-est-theme="dark"] .contact-card-drawer__close {
+                    color: var(--est-theme-text-secondary) !important;
+                    background: var(--est-theme-raised) !important;
+                    border: 1px solid var(--est-theme-border-strong) !important;
+                    border-radius: 50% !important;
+                    box-shadow: 0 2px 8px rgba(0,0,0,.25) !important;
+                }
+                html[data-est-theme="dark"] .contact-card-drawer__close:hover {
+                    color: var(--est-theme-text) !important;
+                    background: var(--est-theme-hover) !important;
+                    border-color: var(--est-theme-link) !important;
+                }
+
+                /* Filter sidebar keeps the site's semantic filter colors, but not near-black user names. */
+                html[data-est-theme="dark"] #ticket-app .ticket-sidebar__filters-block,
+                html[data-est-theme="dark"] #ticket-app .ticket-sidebar__user-block,
+                html[data-est-theme="dark"] #ticket-app .ticket-sidebar__container {
+                    background-color: var(--est-theme-surface) !important;
+                    color: var(--est-theme-text-secondary) !important;
+                }
+                html[data-est-theme="dark"] #ticket-app .ticket-sidebar__filter-count,
+                html[data-est-theme="dark"] #ticket-app .ticket-sidebar__heading-text,
+                html[data-est-theme="dark"] #ticket-app .ticket-sidebar__toggle-button {
+                    color: var(--est-theme-text-secondary) !important;
+                }
+                html[data-est-theme="dark"] #ticket-app .ticket-sidebar__filter-button[style*="rgb(17, 18, 17)"],
+                html[data-est-theme="dark"] #ticket-app .ticket-sidebar__filter-button[style*="rgb(16, 16, 17)"],
+                html[data-est-theme="dark"] #ticket-app .ticket-sidebar__filter-button[style*="rgb(22, 23, 23)"],
+                html[data-est-theme="dark"] #ticket-app .ticket-sidebar__filter-button[style*="rgb(9, 9, 9)"],
+                html[data-est-theme="dark"] #ticket-app .ticket-sidebar__filter-button[style*="17,18,17"],
+                html[data-est-theme="dark"] #ticket-app .ticket-sidebar__filter-button[style*="color: rgb(17"],
+                html[data-est-theme="dark"] #ticket-app .ticket-sidebar__filter-button[style*="rgb(0, 0, 0)"],
+                html[data-est-theme="dark"] #ticket-app .ticket-sidebar__filter-button[style*="color: rgb(51"],
+                html[data-est-theme="dark"] #ticket-app .ticket-sidebar__filter-button[style*="#111"],
+                html[data-est-theme="dark"] #ticket-app .ticket-sidebar__filter-button[style*="#000"],
+                html[data-est-theme="dark"] #ticket-app .ticket-sidebar__filter-button[style*="#333"] {
+                    color: var(--est-theme-text-secondary) !important;
+                }
+                html[data-est-theme="dark"] #ticket-app .ticket-sidebar__filter-button[style*="rgb(17, 18, 17)"] .ticket-sidebar__filter-name,
+                html[data-est-theme="dark"] #ticket-app .ticket-sidebar__filter-button[style*="rgb(16, 16, 17)"] .ticket-sidebar__filter-name,
+                html[data-est-theme="dark"] #ticket-app .ticket-sidebar__filter-button[style*="rgb(22, 23, 23)"] .ticket-sidebar__filter-name,
+                html[data-est-theme="dark"] #ticket-app .ticket-sidebar__filter-button[style*="rgb(9, 9, 9)"] .ticket-sidebar__filter-name,
+                html[data-est-theme="dark"] #ticket-app .ticket-sidebar__filter-button[style*="17,18,17"] .ticket-sidebar__filter-name,
+                html[data-est-theme="dark"] #ticket-app .ticket-sidebar__filter-button[style*="color: rgb(17"] .ticket-sidebar__filter-name,
+                html[data-est-theme="dark"] #ticket-app .ticket-sidebar__filter-button[style*="rgb(0, 0, 0)"] .ticket-sidebar__filter-name,
+                html[data-est-theme="dark"] #ticket-app .ticket-sidebar__filter-button[style*="color: rgb(51"] .ticket-sidebar__filter-name,
+                html[data-est-theme="dark"] #ticket-app .ticket-sidebar__filter-button[style*="#111"] .ticket-sidebar__filter-name,
+                html[data-est-theme="dark"] #ticket-app .ticket-sidebar__filter-button[style*="#000"] .ticket-sidebar__filter-name,
+                html[data-est-theme="dark"] #ticket-app .ticket-sidebar__filter-button[style*="#333"] .ticket-sidebar__filter-name {
+                    color: var(--est-theme-text-secondary) !important;
+                }
+                html[data-est-theme="dark"] .ticket-sidebar__filter-button[style*="rgb(17, 18, 17)"],
+                html[data-est-theme="dark"] .ticket-sidebar__filter-button[style*="rgb(16, 16, 17)"],
+                html[data-est-theme="dark"] .ticket-sidebar__filter-button[style*="rgb(22, 23, 23)"],
+                html[data-est-theme="dark"] .ticket-sidebar__filter-button[style*="rgb(9, 9, 9)"],
+                html[data-est-theme="dark"] .ticket-sidebar__filter-button[style*="rgb(0, 0, 0)"],
+                html[data-est-theme="dark"] .ticket-sidebar__filter-button[style*="#111"],
+                html[data-est-theme="dark"] .ticket-sidebar__filter-button[style*="#000"],
+                html[data-est-theme="dark"] .ticket-sidebar__filter-button[style*="#333"] { color: var(--est-theme-text-secondary) !important; }
+                html[data-est-theme="dark"] .ticket-sidebar__filter-button[style*="rgb(17, 18, 17)"] .ticket-sidebar__filter-name,
+                html[data-est-theme="dark"] .ticket-sidebar__filter-button[style*="rgb(16, 16, 17)"] .ticket-sidebar__filter-name,
+                html[data-est-theme="dark"] .ticket-sidebar__filter-button[style*="rgb(22, 23, 23)"] .ticket-sidebar__filter-name,
+                html[data-est-theme="dark"] .ticket-sidebar__filter-button[style*="rgb(9, 9, 9)"] .ticket-sidebar__filter-name,
+                html[data-est-theme="dark"] .ticket-sidebar__filter-button[style*="rgb(0, 0, 0)"] .ticket-sidebar__filter-name,
+                html[data-est-theme="dark"] .ticket-sidebar__filter-button[style*="#111"] .ticket-sidebar__filter-name,
+                html[data-est-theme="dark"] .ticket-sidebar__filter-button[style*="#000"] .ticket-sidebar__filter-name,
+                html[data-est-theme="dark"] .ticket-sidebar__filter-button[style*="#333"] .ticket-sidebar__filter-name { color: var(--est-theme-text-secondary) !important; }
+                html[data-est-theme="dark"] #ticket-app .ticket-sidebar__filter-strip,
+                html[data-est-theme="dark"] #ticket-app .ticket-sidebar__filters-block,
+                html[data-est-theme="dark"] #ticket-app .ticket-sidebar__user-block {
+                    border-color: #3c4855 !important;
+                }
+                html[data-est-theme="dark"] #ticket-app .ticket-sidebar__filter-strip { background-color: #3c4855 !important; }
+                html[data-est-theme="dark"] #ticket-app .ticket-sidebar__load-more-button:hover,
+                html[data-est-theme="dark"] #ticket-app .ticket-sidebar__archive-button:hover {
+                    color: var(--est-theme-text) !important;
+                    background-color: var(--est-theme-hover) !important;
+                }
+
+                /* The profile popover is rendered outside #ticket-app. */
+                html[data-est-theme="dark"] .profile {
+                    color: var(--est-theme-text) !important;
+                    background-color: var(--est-theme-raised) !important;
+                    border: 1px solid var(--est-theme-border) !important;
+                    box-shadow: 0 14px 36px rgba(0,0,0,.42) !important;
+                }
+                html[data-est-theme="dark"] .profile__item,
+                html[data-est-theme="dark"] .profile__status {
+                    color: var(--est-theme-text-secondary) !important;
+                    background-color: transparent !important;
+                }
+                html[data-est-theme="dark"] .profile__item:hover,
+                html[data-est-theme="dark"] .profile__status:hover {
+                    color: var(--est-theme-text) !important;
+                    background-color: var(--est-theme-hover) !important;
+                }
+                html[data-est-theme="dark"] .profile__statuses { background-color: var(--est-theme-raised) !important; }
+                html[data-est-theme="dark"] .profile__status_current {
+                    color: var(--est-theme-text) !important;
+                    background-color: rgba(29,110,128,.25) !important;
+                }
+                html[data-est-theme="dark"] .profile__heading { color: var(--est-theme-text-muted) !important; }
+                html[data-est-theme="dark"] .profile__separator {
+                    border-color: var(--est-theme-border) !important;
+                    background-color: var(--est-theme-border) !important;
+                }
+                html[data-est-theme="dark"] .profile__icon,
+                html[data-est-theme="dark"] .profile__check { color: var(--est-theme-text-muted) !important; }
+                html[data-est-theme="dark"] .profile__dot[style*="rgb(28, 28, 27)"],
+                html[data-est-theme="dark"] .profile__dot[style*="rgb(0, 0, 0)"] {
+                    box-shadow: 0 0 0 1px #b6c0cc !important;
+                }
+
+                /* Ticket details: two side panels need the same dark surface and readable field hierarchy. */
+                html[data-est-theme="dark"] #ticket-app .ticket-left-block,
+                html[data-est-theme="dark"] #ticket-app .ticket-right-block {
+                    background-color: #17212c !important;
+                    color: var(--est-theme-text-secondary) !important;
+                    border-color: var(--est-theme-border) !important;
+                }
+                html[data-est-theme="dark"] #ticket-app .ticket-user,
+                html[data-est-theme="dark"] #ticket-app .ticket-fields,
+                html[data-est-theme="dark"] #ticket-app .ticket-modules {
+                    color: var(--est-theme-text-secondary) !important;
+                    background-color: var(--est-theme-surface) !important;
+                    border-color: var(--est-theme-border) !important;
+                }
+                html[data-est-theme="dark"] #ticket-app .ticket-user__field-label,
+                html[data-est-theme="dark"] #ticket-app .ticket-fields__field-name,
+                html[data-est-theme="dark"] #ticket-app .ticket-fields__field-sla,
+                html[data-est-theme="dark"] #ticket-app .ticket-user__fields-heading {
+                    color: var(--est-theme-text-muted) !important;
+                }
+                html[data-est-theme="dark"] #ticket-app .ticket-user__field-value,
+                html[data-est-theme="dark"] #ticket-app .ticket-user__field-name,
+                html[data-est-theme="dark"] #ticket-app .ticket-user__field-value-text,
+                html[data-est-theme="dark"] #ticket-app .ticket-fields__field,
+                html[data-est-theme="dark"] #ticket-app .ticket-fields__field-input {
+                    color: var(--est-theme-text) !important;
+                }
+                html[data-est-theme="dark"] #ticket-app .ticket-user__fields,
+                html[data-est-theme="dark"] #ticket-app .ticket-user__basic-fields-group,
+                html[data-est-theme="dark"] #ticket-app .ticket-user__custom-fields-group,
+                html[data-est-theme="dark"] #ticket-app .ticket-fields__basic,
+                html[data-est-theme="dark"] #ticket-app .ticket-fields__custom-fields {
+                    border-color: var(--est-theme-border) !important;
+                }
+                html[data-est-theme="dark"] #ticket-app .ticket-user__fields-heading {
+                    border-color: var(--est-theme-border) !important;
+                }
+                html[data-est-theme="dark"] #ticket-app .ticket-fields__field-sla .el-input__inner {
+                    color: #ffc0c0 !important;
+                    background-color: rgba(245,108,108,.14) !important;
+                    border-color: rgba(245,108,108,.42) !important;
+                }
+                html[data-est-theme="dark"] #ticket-app .ticket-plugins__background,
+                html[data-est-theme="dark"] #ticket-app .ticket-plugins__dialog,
+                html[data-est-theme="dark"] #ticket-app .ticket-plugins__popper,
+                html[data-est-theme="dark"] #ticket-app .ticket-plugins__iframe-dialog {
+                    color: var(--est-theme-text) !important;
+                    background-color: var(--est-theme-raised) !important;
+                    border-color: var(--est-theme-border) !important;
+                }
+
+                /* File cards, audit rows and the reply tabs are custom HelpDeskEddy UI. */
+                html[data-est-theme="dark"] #ticket-app .ticket-conversation__message-file,
+                html[data-est-theme="dark"] #ticket-app .ticket-conversation__message-file-preview,
+                html[data-est-theme="dark"] #ticket-app .ticket-conversation__message-file-actions {
+                    color: var(--est-theme-text-secondary) !important;
+                    background-color: var(--est-theme-raised) !important;
+                    border-color: var(--est-theme-border) !important;
+                }
+                html[data-est-theme="dark"] #ticket-app .ticket-conversation__message-file-name { color: var(--est-theme-text-secondary) !important; }
+                html[data-est-theme="dark"] #ticket-app .ticket-conversation__message-file-icon { color: var(--est-theme-link) !important; }
+                html[data-est-theme="dark"] #ticket-app .ticket-conversation__message-file-btn-preview,
+                html[data-est-theme="dark"] #ticket-app .ticket-conversation__message-file-btn-download { color: var(--est-theme-link) !important; }
+                html[data-est-theme="dark"] #ticket-app .ticket-conversation__message-file-btn-preview:hover,
+                html[data-est-theme="dark"] #ticket-app .ticket-conversation__message-file-btn-download:hover { color: #a4d9fb !important; }
+                html[data-est-theme="dark"] #ticket-app .ticket-audit__item {
+                    color: var(--est-theme-text-secondary) !important;
+                    border-color: #3c4855 !important;
+                    background-color: transparent !important;
+                }
+                html[data-est-theme="dark"] #ticket-app .ticket-audit__item:hover,
+                html[data-est-theme="dark"] #ticket-app .ticket-audit__item:focus-within {
+                    color: var(--est-theme-text) !important;
+                    background-color: #283542 !important;
+                }
+                html[data-est-theme="dark"] #ticket-app .ticket-audit__item-date,
+                html[data-est-theme="dark"] #ticket-app .ticket-audit__item-user,
+                html[data-est-theme="dark"] #ticket-app .ticket-audit__item-text { color: inherit !important; }
+                html[data-est-theme="dark"] .ticket-audit__item {
+                    color: var(--est-theme-text-secondary) !important;
+                    border-color: #3c4855 !important;
+                    background-color: transparent !important;
+                }
+                html[data-est-theme="dark"] .ticket-audit__item:hover,
+                html[data-est-theme="dark"] .ticket-audit__item:focus-within {
+                    color: var(--est-theme-text) !important;
+                    background-color: #283542 !important;
+                }
+                html[data-est-theme="dark"] .ticket-audit__item-date,
+                html[data-est-theme="dark"] .ticket-audit__item-user,
+                html[data-est-theme="dark"] .ticket-audit__item-text { color: inherit !important; }
+                html[data-est-theme="dark"] #ticket-app .ticket-modules,
+                html[data-est-theme="dark"] #ticket-app .ticket-modules .date_audit {
+                    color: var(--est-theme-text-secondary) !important;
+                    background-color: var(--est-theme-surface) !important;
+                    border-color: #3c4855 !important;
+                }
+                html[data-est-theme="dark"] #ticket-app .ticket-modules .date_audit li {
+                    color: var(--est-theme-text-muted) !important;
+                    border-bottom: 1px solid #3c4855 !important;
+                }
+                html[data-est-theme="dark"] #ticket-app .ticket-modules .date_audit li:last-child { border-bottom-color: #3c4855 !important; }
+                html[data-est-theme="dark"] #ticket-app .ticket-detail__editor .el-tabs__header,
+                html[data-est-theme="dark"] #ticket-app .ticket-detail__editor .el-tabs__nav,
+                html[data-est-theme="dark"] #ticket-app .ticket-detail__editor .el-tabs__item {
+                    background-color: var(--est-theme-surface) !important;
+                    border-color: var(--est-theme-border) !important;
+                }
+                html[data-est-theme="dark"] #ticket-app .ticket-detail__editor .el-tabs__item { color: var(--est-theme-text-secondary) !important; }
+                html[data-est-theme="dark"] #ticket-app .ticket-detail__editor .el-tabs__item.is-active {
+                    background-color: var(--est-theme-raised) !important;
+                    border-color: var(--est-theme-border) !important;
+                    border-bottom-color: var(--est-theme-raised) !important;
+                    color: var(--est-theme-text) !important;
+                }
+                html[data-est-theme="dark"] #ticket-app .ticket-editor__add-files-button,
+                html[data-est-theme="dark"] #ticket-app .ticket-editor__emoji-box-btn {
+                    color: var(--est-theme-text-secondary) !important;
+                    background-color: var(--est-theme-raised) !important;
+                    border-color: var(--est-theme-border-strong) !important;
+                }
+                html[data-est-theme="dark"] #ticket-app .ticket-editor__add-files-button { color: var(--est-theme-link) !important; }
+                html[data-est-theme="dark"] #ticket-app .ticket-editor__add-files-button .icon-attachment { color: inherit !important; }
+                html[data-est-theme="dark"] #ticket-app .ticket-editor__files .el-upload-dragger {
+                    background: transparent !important;
+                    border-color: var(--est-theme-border-strong) !important;
+                    box-shadow: none !important;
+                }
+                html[data-est-theme="dark"] #ticket-app .ticket-editor__add-files-button:hover,
+                html[data-est-theme="dark"] #ticket-app .ticket-editor__emoji-box-btn:hover {
+                    color: var(--est-theme-text) !important;
+                    background-color: var(--est-theme-hover) !important;
+                }
+                html[data-est-theme="dark"] #ticket-app .plugin-custom-dropdown__dropbtn {
+                    color: #d4e5e9 !important;
+                    background: #2b4650 !important;
+                    border: 1px solid #41616a !important;
+                    border-radius: 5px !important;
+                    box-shadow: none !important;
+                    transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+                }
+                html[data-est-theme="dark"] #ticket-app .plugin-custom-dropdown__dropbtn:hover,
+                html[data-est-theme="dark"] #ticket-app .plugin-custom-dropdown__dropbtn:focus-visible {
+                    color: #f0f7f8 !important;
+                    background: #34545e !important;
+                    border-color: #5b8792 !important;
+                    outline: 0 !important;
+                }
+                html[data-est-theme="dark"] #ticket-app .plugin-custom-dropdown__list {
+                    color: var(--est-theme-text-secondary) !important;
+                    background: var(--est-theme-raised) !important;
+                    border: 1px solid var(--est-theme-border-strong) !important;
+                    border-radius: 5px !important;
+                    box-shadow: 0 8px 20px rgba(0,0,0,.32) !important;
+                }
+                html[data-est-theme="dark"] #ticket-app .plugin-custom-dropdown__item {
+                    color: var(--est-theme-text-secondary) !important;
+                    background: transparent !important;
+                    border-color: var(--est-theme-border) !important;
+                }
+                html[data-est-theme="dark"] #ticket-app .plugin-custom-dropdown__item a {
+                    display: block;
+                    color: var(--est-theme-text-secondary) !important;
+                    background: transparent !important;
+                    text-decoration: none !important;
+                }
+                html[data-est-theme="dark"] #ticket-app .plugin-custom-dropdown__item:hover,
+                html[data-est-theme="dark"] #ticket-app .plugin-custom-dropdown__item:focus-within { background: var(--est-theme-hover) !important; }
+                html[data-est-theme="dark"] #ticket-app .plugin-custom-dropdown__item:hover a,
+                html[data-est-theme="dark"] #ticket-app .plugin-custom-dropdown__item:focus-within a { color: var(--est-theme-text) !important; }
+
+                /* Dark navigation for account settings and tool-specific pages. */
+                html[data-est-theme="dark"] .container__sidebar-menu .sidebar,
+                html[data-est-theme="dark"] .container__sidebar-menu .sidebar__items {
+                    color: var(--est-theme-text-secondary) !important;
+                    background-color: var(--est-theme-surface) !important;
+                    border-color: #3c4855 !important;
+                }
+                html[data-est-theme="dark"] .container__sidebar-menu .sidebar__item,
+                html[data-est-theme="dark"] .container__sidebar-menu .sidebar__item-icon,
+                html[data-est-theme="dark"] .container__sidebar-menu .sidebar__item-name {
+                    color: var(--est-theme-text-secondary) !important;
+                }
+                html[data-est-theme="dark"] .container__sidebar-menu .sidebar__item:hover,
+                html[data-est-theme="dark"] .container__sidebar-menu .sidebar__item_active {
+                    color: var(--est-theme-text) !important;
+                    background-color: var(--est-theme-hover) !important;
+                }
+                html[data-est-theme="dark"] .container__sidebar-menu .sidebar__item:hover .sidebar__item-icon,
+                html[data-est-theme="dark"] .container__sidebar-menu .sidebar__item:hover .sidebar__item-name,
+                html[data-est-theme="dark"] .container__sidebar-menu .sidebar__item_active .sidebar__item-icon,
+                html[data-est-theme="dark"] .container__sidebar-menu .sidebar__item_active .sidebar__item-name { color: var(--est-theme-text) !important; }
+                html[data-est-theme="dark"] .container__sidebar-menu .sidebar__main a {
+                    color: var(--est-theme-text) !important;
+                    border-color: var(--est-theme-accent) !important;
+                    background-color: var(--est-theme-raised) !important;
+                }
+                html[data-est-theme="dark"] .container__sidebar-menu .sidebar__main a:hover { background-color: var(--est-theme-hover) !important; }
+
+                /* Contacts and Element Plus buttons use their own components. */
+                html[data-est-theme="dark"] .contacts__row,
+                html[data-est-theme="dark"] .contacts__row_header {
+                    color: var(--est-theme-text-secondary) !important;
+                    background-color: var(--est-theme-raised) !important;
+                    border-color: var(--est-theme-border) !important;
+                }
+                html[data-est-theme="dark"] .contacts__row .contacts__column { color: var(--est-theme-text-secondary) !important; }
+                html[data-est-theme="dark"] .contacts__row:not(.contacts__row_header) { background-color: var(--est-theme-surface) !important; }
+                html[data-est-theme="dark"] .contacts__row:hover { background-color: #283542 !important; }
+                html[data-est-theme="dark"] .el-plus-button {
+                    color: var(--est-theme-text-secondary) !important;
+                    background-color: var(--est-theme-raised) !important;
+                    border-color: var(--est-theme-border-strong) !important;
+                }
+                html[data-est-theme="dark"] .el-plus-button:hover,
+                html[data-est-theme="dark"] .el-plus-button:focus-visible {
+                    color: var(--est-theme-text) !important;
+                    background-color: var(--est-theme-hover) !important;
+                    border-color: var(--est-theme-link) !important;
+                }
+
+                /* Notification drawer. */
+                html[data-est-theme="dark"] .notifications {
+                    color: var(--est-theme-text) !important;
+                    background-color: var(--est-theme-raised) !important;
+                    border: 1px solid var(--est-theme-border) !important;
+                    box-shadow: 0 16px 42px rgba(0,0,0,.42) !important;
+                }
+                html[data-est-theme="dark"] .notifications__head,
+                html[data-est-theme="dark"] .notifications__tabs { background-color: var(--est-theme-surface) !important; }
+                html[data-est-theme="dark"] .notifications__title { color: var(--est-theme-text) !important; }
+                html[data-est-theme="dark"] .notifications__tab {
+                    color: var(--est-theme-text-secondary) !important;
+                    border-color: transparent !important;
+                    background: transparent !important;
+                }
+                html[data-est-theme="dark"] .notifications__tab:hover { color: var(--est-theme-text) !important; background-color: var(--est-theme-hover) !important; }
+                html[data-est-theme="dark"] .notifications__tab_active {
+                    color: var(--est-theme-text) !important;
+                    border-bottom-color: var(--est-theme-link) !important;
+                }
+                html[data-est-theme="dark"] .notifications__tab-count,
+                html[data-est-theme="dark"] .notifications__avatar { color: var(--est-theme-text-secondary) !important; background-color: #2a3745 !important; }
+                html[data-est-theme="dark"] .notifications__separator,
+                html[data-est-theme="dark"] .notifications__item { border-color: #3c4855 !important; }
+                html[data-est-theme="dark"] .notifications__body,
+                html[data-est-theme="dark"] .notifications__list { background-color: var(--est-theme-raised) !important; }
+                html[data-est-theme="dark"] .notifications__item:hover,
+                html[data-est-theme="dark"] .notifications__item_unread { background-color: rgba(117,196,244,.06) !important; }
+                html[data-est-theme="dark"] .notifications__link,
+                html[data-est-theme="dark"] .notifications__item-text,
+                html[data-est-theme="dark"] .notifications__item-detail { color: var(--est-theme-text-secondary) !important; }
+                html[data-est-theme="dark"] .notifications__item-title,
+                html[data-est-theme="dark"] .notifications__item-number { color: var(--est-theme-link) !important; }
+                html[data-est-theme="dark"] .notifications__item-time,
+                html[data-est-theme="dark"] .notifications__day { color: var(--est-theme-text-muted) !important; }
+                html[data-est-theme="dark"] .notifications__icon-button,
+                html[data-est-theme="dark"] .notifications__ghost {
+                    color: var(--est-theme-text-secondary) !important;
+                    background-color: transparent !important;
+                    border-color: transparent !important;
+                }
+                html[data-est-theme="dark"] .notifications__icon-button:hover,
+                html[data-est-theme="dark"] .notifications__ghost:hover { color: var(--est-theme-text) !important; background-color: var(--est-theme-hover) !important; }
+
+                /* Analytics uses a separately-prefixed Element Plus build. */
+                html[data-est-theme="dark"] .el-db-select__wrapper,
+                html[data-est-theme="dark"] .el-db-input__wrapper,
+                html[data-est-theme="dark"] .el-db-input,
+                html[data-est-theme="dark"] .el-db-select__selected-item,
+                html[data-est-theme="dark"] .el-db-select__placeholder,
+                html[data-est-theme="dark"] .el-db-select__selection,
+                html[data-est-theme="dark"] .el-db-select__input {
+                    color: var(--est-theme-text-secondary) !important;
+                    background-color: var(--est-theme-surface) !important;
+                    border-color: var(--est-theme-border-strong) !important;
+                    box-shadow: none !important;
+                }
+                html[data-est-theme="dark"] .el-db-select__wrapper:hover,
+                html[data-est-theme="dark"] .el-db-select__wrapper.is-focused { border-color: var(--est-theme-link) !important; }
+                html[data-est-theme="dark"] .el-db-select-dropdown,
+                html[data-est-theme="dark"] .el-db-select-dropdown__wrap,
+                html[data-est-theme="dark"] .el-db-select__popper,
+                html[data-est-theme="dark"] .el-db-popper,
+                html[data-est-theme="dark"] .el-db-tooltip__popper {
+                    color: var(--est-theme-text) !important;
+                    background-color: var(--est-theme-raised) !important;
+                    border-color: var(--est-theme-border) !important;
+                    box-shadow: 0 12px 32px rgba(0,0,0,.38) !important;
+                }
+                html[data-est-theme="dark"] .el-db-select-dropdown__item { color: var(--est-theme-text-secondary) !important; }
+                html[data-est-theme="dark"] .el-db-select-dropdown__item:hover,
+                html[data-est-theme="dark"] .el-db-select-dropdown__item.is-hovering { background-color: var(--est-theme-hover) !important; }
+                html[data-est-theme="dark"] .el-db-select-dropdown__item.is-selected { color: var(--est-theme-link) !important; background-color: rgba(117,196,244,.1) !important; }
+                html[data-est-theme="dark"] .el-db-button:not(.is-link):not(.is-text) {
+                    color: var(--est-theme-text-secondary) !important;
+                    background-color: var(--est-theme-raised) !important;
+                    border-color: var(--est-theme-border-strong) !important;
+                }
+                html[data-est-theme="dark"] .el-db-button--primary { color: #fff !important; background-color: var(--est-theme-accent) !important; border-color: var(--est-theme-accent) !important; }
+                html[data-est-theme="dark"] .el-db-button.is-link,
+                html[data-est-theme="dark"] .el-db-button.is-text { color: var(--est-theme-link) !important; background: transparent !important; }
+
+                html[data-est-theme="dark"] .inn-manager__go {
+                    color: #fff !important;
+                    background-color: var(--est-theme-accent) !important;
+                    border: 1px solid var(--est-theme-accent) !important;
+                }
+                html[data-est-theme="dark"] .inn-manager__go:hover { background-color: #285d6c !important; }
+                html[data-est-theme="dark"] .inn-manager__input { color: var(--est-theme-text) !important; background-color: #151d27 !important; border-color: var(--est-theme-border-strong) !important; }
+                html[data-est-theme="dark"] .inn-manager__empty,
+                html[data-est-theme="dark"] .inn-manager__result { color: var(--est-theme-text-secondary) !important; }
+
+                html[data-est-theme="dark"] #ticket-app .ticket-sidebar { border-right-color: var(--est-theme-border) !important; }
+                html[data-est-theme="dark"] #ticket-app .ticket-sidebar__heading,
+                html[data-est-theme="dark"] #ticket-app .ticket-sidebar__filter-button:hover,
+                html[data-est-theme="dark"] #ticket-app .ticket-sidebar__filter-button.active {
+                    background-color: var(--est-theme-raised) !important;
+                }
+                html[data-est-theme="dark"] #ticket-app .ticket-sidebar__filter-strip,
+                html[data-est-theme="dark"] #ticket-app .ticket-list__heading,
+                html[data-est-theme="dark"] #ticket-app .ticket-detail__title { border-color: var(--est-theme-border) !important; }
+                html[data-est-theme="dark"] #ticket-app .ticket-list__heading .ticket-list__filter-count {
+                    color: var(--est-theme-text) !important;
+                    background: var(--est-theme-raised) !important;
+                    border: 1px solid var(--est-theme-border-strong) !important;
+                }
+                html[data-est-theme="dark"] #ticket-app #tab-post,
+                html[data-est-theme="dark"] #ticket-app #tab-comment {
+                    color: var(--est-theme-text-secondary) !important;
+                    background: var(--est-theme-surface) !important;
+                    border-color: var(--est-theme-border) !important;
+                    box-shadow: none !important;
+                }
+                html[data-est-theme="dark"] #ticket-app #tab-post.is-active,
+                html[data-est-theme="dark"] #ticket-app #tab-comment.is-active {
+                    color: var(--est-theme-text) !important;
+                    background: var(--est-theme-raised) !important;
+                    border-color: var(--est-theme-border) !important;
+                    border-bottom-color: var(--est-theme-raised) !important;
+                }
+                html[data-est-theme="dark"] #ticket-app #pane-post,
+                html[data-est-theme="dark"] #ticket-app #pane-comment { border-color: var(--est-theme-border) !important; }
+                html[data-est-theme="dark"] #ticket-app .ticket-sidebar__filter-strip,
+                html[data-est-theme="dark"] #ticket-app .ticket-user__fields,
+                html[data-est-theme="dark"] #ticket-app .ticket-user__basic-fields-group,
+                html[data-est-theme="dark"] #ticket-app .ticket-user__custom-fields-group,
+                html[data-est-theme="dark"] #ticket-app .ticket-fields__basic,
+                html[data-est-theme="dark"] #ticket-app .ticket-fields__custom-fields,
+                html[data-est-theme="dark"] #ticket-app .ticket-detail__title,
+                html[data-est-theme="dark"] #ticket-app .ticket-detail__editor,
+                html[data-est-theme="dark"] #ticket-app .ticket-editor__with-borders { border-color: #3c4855 !important; }
+
+                html[data-est-theme="dark"] #ticket-app .ticket-tabs__tab,
+                html[data-est-theme="dark"] #ticket-app .ticket-tabs__tab_more,
+                html[data-est-theme="dark"] #ticket-app .ticket-tabs__close-all {
+                    background-color: var(--est-theme-raised) !important;
+                    border-color: var(--est-theme-border) !important;
+                    color: var(--est-theme-text-secondary) !important;
+                }
+                html[data-est-theme="dark"] #ticket-app .ticket-tabs__tab:hover,
+                html[data-est-theme="dark"] #ticket-app .ticket-tabs__more-tab:hover,
+                html[data-est-theme="dark"] #ticket-app .ticket-tabs__tab_more:hover,
+                html[data-est-theme="dark"] #ticket-app .ticket-tabs__close-all:hover {
+                    background-color: var(--est-theme-hover) !important;
+                }
+                html[data-est-theme="dark"] #ticket-app .ticket-tabs__tab_active,
+                html[data-est-theme="dark"] #ticket-app .ticket-tabs__more-tab_active {
+                    background-color: var(--est-theme-accent) !important;
+                    border-color: var(--est-theme-accent) !important;
+                }
+                html[data-est-theme="dark"] #ticket-app .ticket-tabs__tab-divider { background-color: var(--est-theme-border-strong) !important; }
+                html[data-est-theme="dark"] #ticket-app .ticket-tabs__tab-badge { border-color: var(--est-theme-surface) !important; }
+
+                html[data-est-theme="dark"] .el-table,
+                html[data-est-theme="dark"] .el-table__expanded-cell,
+                html[data-est-theme="dark"] .el-table__fixed,
+                html[data-est-theme="dark"] .el-table__fixed-right,
+                html[data-est-theme="dark"] .el-table__fixed-right-patch {
+                    background-color: var(--est-theme-surface) !important;
+                    color: var(--est-theme-text) !important;
+                }
+                html[data-est-theme="dark"] .el-table th.el-table__cell,
+                html[data-est-theme="dark"] .el-table__header-wrapper tbody td.el-table__cell,
+                html[data-est-theme="dark"] .el-table__header-wrapper .el-table__cell {
+                    background-color: var(--est-theme-raised) !important;
+                    color: var(--est-theme-text-secondary) !important;
+                    border-color: var(--est-theme-border) !important;
+                }
+                html[data-est-theme="dark"][data-est-filter-page="true"] .container__content table,
+                html[data-est-theme="dark"][data-est-filter-page="true"] .container__content .table,
+                html[data-est-theme="dark"][data-est-filter-page="true"] table,
+                html[data-est-theme="dark"][data-est-filter-page="true"] .table,
+                html[data-est-theme="dark"][data-est-filter-page="true"] [class*="filter-list"]:not([class*="button"]):not([class*="action"]):not([class*="switch"]):not([class*="icon"]),
+                html[data-est-theme="dark"][data-est-filter-page="true"] [class*="filter-table"]:not([class*="button"]):not([class*="action"]):not([class*="switch"]):not([class*="icon"]),
+                html[data-est-theme="dark"][data-est-filter-page="true"] [class*="filters-list"]:not([class*="button"]):not([class*="action"]):not([class*="switch"]):not([class*="icon"]),
+                html[data-est-theme="dark"][data-est-filter-page="true"] .container__content [class*="filter-list"]:not([class*="button"]):not([class*="action"]):not([class*="switch"]):not([class*="icon"]),
+                html[data-est-theme="dark"][data-est-filter-page="true"] .container__content [class*="filter-table"]:not([class*="button"]):not([class*="action"]):not([class*="switch"]):not([class*="icon"]),
+                html[data-est-theme="dark"][data-est-filter-page="true"] .container__content [class*="filters-list"]:not([class*="button"]):not([class*="action"]):not([class*="switch"]):not([class*="icon"]) {
+                    color: var(--est-theme-text-secondary) !important;
+                    background-color: var(--est-theme-surface) !important;
+                    border-color: var(--est-theme-border) !important;
+                }
+                html[data-est-theme="dark"][data-est-filter-page="true"] .container__content table th,
+                html[data-est-theme="dark"][data-est-filter-page="true"] .container__content .table th,
+                html[data-est-theme="dark"][data-est-filter-page="true"] table th,
+                html[data-est-theme="dark"][data-est-filter-page="true"] .table th,
+                html[data-est-theme="dark"][data-est-filter-page="true"] [class*="filter-list"] [class*="header"],
+                html[data-est-theme="dark"][data-est-filter-page="true"] [class*="filter-table"] [class*="header"],
+                html[data-est-theme="dark"][data-est-filter-page="true"] .container__content [class*="filter-list"] [class*="header"],
+                html[data-est-theme="dark"][data-est-filter-page="true"] .container__content [class*="filter-table"] [class*="header"] {
+                    color: var(--est-theme-text-secondary) !important;
+                    background-color: var(--est-theme-raised) !important;
+                    border-color: var(--est-theme-border) !important;
+                }
+                html[data-est-theme="dark"][data-est-filter-page="true"] .container__content table td,
+                html[data-est-theme="dark"][data-est-filter-page="true"] .container__content .table td,
+                html[data-est-theme="dark"][data-est-filter-page="true"] table td,
+                html[data-est-theme="dark"][data-est-filter-page="true"] .table td,
+                html[data-est-theme="dark"][data-est-filter-page="true"] [class*="filter-list"] [class*="row"],
+                html[data-est-theme="dark"][data-est-filter-page="true"] [class*="filter-table"] [class*="row"],
+                html[data-est-theme="dark"][data-est-filter-page="true"] .container__content [class*="filter-list"] [class*="row"],
+                html[data-est-theme="dark"][data-est-filter-page="true"] .container__content [class*="filter-table"] [class*="row"] {
+                    color: var(--est-theme-text-secondary) !important;
+                    background-color: var(--est-theme-surface) !important;
+                    border-color: var(--est-theme-border) !important;
+                }
+                html[data-est-theme="dark"][data-est-filter-page="true"] .container__content table tbody tr:hover td,
+                html[data-est-theme="dark"][data-est-filter-page="true"] .container__content .table tbody tr:hover td,
+                html[data-est-theme="dark"][data-est-filter-page="true"] table tbody tr:hover td,
+                html[data-est-theme="dark"][data-est-filter-page="true"] .table tbody tr:hover td,
+                html[data-est-theme="dark"][data-est-filter-page="true"] [class*="filter-list"] [class*="row"]:hover,
+                html[data-est-theme="dark"][data-est-filter-page="true"] [class*="filter-table"] [class*="row"]:hover,
+                html[data-est-theme="dark"][data-est-filter-page="true"] .container__content [class*="filter-list"] [class*="row"]:hover,
+                html[data-est-theme="dark"][data-est-filter-page="true"] .container__content [class*="filter-table"] [class*="row"]:hover {
+                    background-color: var(--est-theme-hover) !important;
+                }
+                html[data-est-theme="dark"][data-est-filter-page="true"] .ticket-filter,
+                html[data-est-theme="dark"][data-est-filter-page="true"] .ticket-filter-form {
+                    color: var(--est-theme-text) !important;
+                    background-color: var(--est-theme-page) !important;
+                }
+                html[data-est-theme="dark"][data-est-filter-page="true"] .ticket-filter__heading,
+                html[data-est-theme="dark"][data-est-filter-page="true"] .ticket-filter-form__block,
+                html[data-est-theme="dark"][data-est-filter-page="true"] .ticket-filter-form__delete-block,
+                html[data-est-theme="dark"][data-est-filter-page="true"] .ticket-filter-form__logical-block {
+                    color: var(--est-theme-text-secondary) !important;
+                    background-color: var(--est-theme-surface) !important;
+                    border-color: var(--est-theme-border) !important;
+                }
+                html[data-est-theme="dark"][data-est-filter-page="true"] .ticket-filter-form__heading {
+                    color: var(--est-theme-text) !important;
+                    background-color: var(--est-theme-raised) !important;
+                    border-color: var(--est-theme-border) !important;
+                }
+                html[data-est-theme="dark"][data-est-filter-page="true"] .ticket-filter-form__or-statement,
+                html[data-est-theme="dark"][data-est-filter-page="true"] .ticket-filter-form__hint {
+                    color: var(--est-theme-text-muted) !important;
+                }
+                html[data-est-theme="dark"][data-est-filter-page="true"] .ticket-filter-form__add-button,
+                html[data-est-theme="dark"][data-est-filter-page="true"] .ticket-filter-form__delete-button {
+                    color: var(--est-theme-link) !important;
+                    background: transparent !important;
+                    border-color: transparent !important;
+                }
+                html[data-est-theme="dark"][data-est-filter-page="true"] .ticket-filter-form__add-button:hover,
+                html[data-est-theme="dark"][data-est-filter-page="true"] .ticket-filter-form__delete-button:hover {
+                    color: #a4d9fb !important;
+                    background: var(--est-theme-hover) !important;
+                }
+                html[data-est-theme="dark"] .el-table td.el-table__cell {
+                    background-color: transparent !important;
+                    color: var(--est-theme-text) !important;
+                    border-color: var(--est-theme-border) !important;
+                }
+                html[data-est-theme="dark"] .el-table__body tr { background-color: var(--est-theme-surface) !important; }
+                html[data-est-theme="dark"] .el-table__body tr.el-table__row--striped { background-color: #1c2631 !important; }
+                html[data-est-theme="dark"] .el-table__body tr.hover-row > td.el-table__cell { background-color: var(--est-theme-hover) !important; }
+                html[data-est-theme="dark"] .el-table__body tr.current-row > td.el-table__cell,
+                html[data-est-theme="dark"] .el-table__body tr.selection-row > td.el-table__cell { background-color: var(--est-theme-selected) !important; }
+                html[data-est-theme="dark"] #ticket-app .ticket-list .ticket-list__column-sla-reached { background-color: rgba(245,108,108,.14) !important; }
+                html[data-est-theme="dark"] #ticket-app .ticket-list .ticket-list__column-freeze { background-color: rgba(64,158,255,.14) !important; }
+                html[data-est-theme="dark"] #ticket-app .ticket-list .ticket-list-column-title__post-count,
+                html[data-est-theme="dark"] #ticket-app .ticket-list .common-value,
+                html[data-est-theme="dark"] #ticket-app .ticket-list .ticket-list_ticket-type-icon,
+                html[data-est-theme="dark"] #ticket-app .ticket-list .ticket-list-column-title__container .ticket-list-column-title__icon,
+                html[data-est-theme="dark"] #ticket-app .ticket-list .ticket-list-column-title__info-button button,
+                html[data-est-theme="dark"] #ticket-app .ticket-list .ticket-list-column-title__new-window button { color: var(--est-theme-text-secondary) !important; }
+                html[data-est-theme="dark"] .el-table__empty-text { color: var(--est-theme-text-muted) !important; }
+
+                html[data-est-theme="dark"] .el-card,
+                html[data-est-theme="dark"] .el-collapse,
+                html[data-est-theme="dark"] .el-collapse-item__header,
+                html[data-est-theme="dark"] .el-collapse-item__wrap,
+                html[data-est-theme="dark"] .el-tabs__nav-wrap::after,
+                html[data-est-theme="dark"] .el-transfer-panel,
+                html[data-est-theme="dark"] .el-tree,
+                html[data-est-theme="dark"] .el-tree-node__content:hover,
+                html[data-est-theme="dark"] .el-pagination button,
+                html[data-est-theme="dark"] .el-pagination .el-pager li {
+                    background-color: var(--est-theme-surface) !important;
+                    color: var(--est-theme-text-secondary) !important;
+                    border-color: var(--est-theme-border) !important;
+                }
+                html[data-est-theme="dark"] .el-card__header,
+                html[data-est-theme="dark"] .el-collapse-item__header,
+                html[data-est-theme="dark"] .el-transfer-panel__header,
+                html[data-est-theme="dark"] .el-tabs__nav-wrap::after { border-color: var(--est-theme-border) !important; }
+                html[data-est-theme="dark"] .el-tabs__item { color: var(--est-theme-text-secondary) !important; }
+                html[data-est-theme="dark"] .el-tabs__item.is-active,
+                html[data-est-theme="dark"] .el-tabs__item:hover { color: var(--est-theme-link) !important; }
+                html[data-est-theme="dark"] .el-tabs__item.is-active {
+                    color: var(--est-theme-text) !important;
+                    background-color: var(--est-theme-raised) !important;
+                    border-color: var(--est-theme-border) !important;
+                }
+                html[data-est-theme="dark"] .el-tabs--card > .el-tabs__header .el-tabs__item {
+                    color: var(--est-theme-text-secondary) !important;
+                    background-color: var(--est-theme-surface) !important;
+                    border-color: var(--est-theme-border) !important;
+                }
+                html[data-est-theme="dark"] .el-tabs--card > .el-tabs__header .el-tabs__item.is-active {
+                    color: var(--est-theme-text) !important;
+                    background-color: var(--est-theme-raised) !important;
+                    border-bottom-color: var(--est-theme-raised) !important;
+                }
+                html[data-est-theme="dark"] .dashboard-tabs {
+                    background: var(--est-theme-surface) !important;
+                    border-bottom: 1px solid var(--est-theme-border) !important;
+                }
+                html[data-est-theme="dark"] .dashboard-tabs__tab {
+                    color: var(--est-theme-text-secondary) !important;
+                    background: transparent !important;
+                    border: 0 !important;
+                    border-bottom: 2px solid transparent !important;
+                    box-shadow: none !important;
+                }
+                html[data-est-theme="dark"] .dashboard-tabs__tab:hover {
+                    color: var(--est-theme-text) !important;
+                    background: var(--est-theme-hover) !important;
+                }
+                html[data-est-theme="dark"] .dashboard-tabs__tab--active {
+                    color: var(--est-theme-text) !important;
+                    background: var(--est-theme-raised) !important;
+                    border-bottom-color: var(--est-theme-link) !important;
+                }
+                html[data-est-theme="dark"] #ticket-app .ticket-tabs__tab_active,
+                html[data-est-theme="dark"] #ticket-app .ticket-tabs__more-tab_active {
+                    color: #ffffff !important;
+                }
+                html[data-est-theme="dark"] .el-pagination button:disabled,
+                html[data-est-theme="dark"] .el-pagination .el-pager li.is-disabled { color: #697787 !important; }
+                html[data-est-theme="dark"] .el-tag {
+                    background-color: var(--est-theme-raised) !important;
+                    border-color: var(--est-theme-border-strong) !important;
+                    color: var(--est-theme-text-secondary) !important;
+                }
+                html[data-est-theme="dark"] .el-tag--success { background-color: rgba(103,194,58,.14) !important; border-color: rgba(103,194,58,.35) !important; color: #9cde81 !important; }
+                html[data-est-theme="dark"] .el-tag--warning { background-color: rgba(230,162,60,.14) !important; border-color: rgba(230,162,60,.35) !important; color: #f0bf72 !important; }
+                html[data-est-theme="dark"] .el-tag--danger,
+                html[data-est-theme="dark"] .el-tag--error { background-color: rgba(245,108,108,.14) !important; border-color: rgba(245,108,108,.35) !important; color: #ff9a9a !important; }
+                html[data-est-theme="dark"] .el-tag .el-tag__close {
+                    color: #d3dce5 !important;
+                    background-color: #435160 !important;
+                    border-radius: 50%;
+                }
+                html[data-est-theme="dark"] .el-tag .el-tag__close:hover {
+                    color: #f6f8fa !important;
+                    background-color: #65778a !important;
+                }
+                html[data-est-theme="dark"] .el-alert {
+                    background-color: var(--est-theme-raised) !important;
+                    border-color: var(--est-theme-border) !important;
+                }
+                html[data-est-theme="dark"] .el-alert__title,
+                html[data-est-theme="dark"] .el-alert__description { color: var(--est-theme-text-secondary) !important; }
+
+                html[data-est-theme="dark"] a:not(.ticket-sidebar__filter-button):not(.menu__item):not(.sidebar__item),
+                html[data-est-theme="dark"] .el-link { color: var(--est-theme-link) !important; }
+                html[data-est-theme="dark"] .el-link:hover,
+                html[data-est-theme="dark"] a:not(.ticket-sidebar__filter-button):not(.menu__item):not(.sidebar__item):hover { color: #a4d9fb !important; }
+                html[data-est-theme="dark"] .profile a.profile__item,
+                html[data-est-theme="dark"] .profile a.profile__item .profile__name { color: var(--est-theme-text-secondary) !important; }
+                html[data-est-theme="dark"] .profile a.profile__item:hover,
+                html[data-est-theme="dark"] .profile a.profile__item:hover .profile__name { color: var(--est-theme-text) !important; }
+                html[data-est-theme="dark"] .menu a.menu__item,
+                html[data-est-theme="dark"] .menu a.menu__item .menu__item-icon,
+                html[data-est-theme="dark"] .menu a.menu__item .menu__item-name { color: var(--est-theme-text-secondary) !important; }
+                html[data-est-theme="dark"] .menu a.menu__item .menu__item-icon,
+                html[data-est-theme="dark"] .menu a.menu__item .menu__item-icon i,
+                html[data-est-theme="dark"] .menu a.menu__item .menu__item-icon::before,
+                html[data-est-theme="dark"] .menu a.menu__item .menu__item-icon i::before,
+                html[data-est-theme="dark"] .menu a.menu__item .menu__item-icon [class^="hde-"],
+                html[data-est-theme="dark"] .menu a.menu__item .menu__item-icon [class^="hde-"]::before {
+                    background-color: transparent !important;
+                    background: transparent !important;
+                    background-image: none !important;
+                    border-color: transparent !important;
+                    box-shadow: none !important;
+                }
+                html[data-est-theme="dark"] .menu a.menu__item:hover,
+                html[data-est-theme="dark"] .menu a.menu__item.is-active,
+                html[data-est-theme="dark"] .menu a.menu__item:hover .menu__item-icon,
+                html[data-est-theme="dark"] .menu a.menu__item:hover .menu__item-name,
+                html[data-est-theme="dark"] .menu a.menu__item.is-active .menu__item-icon,
+                html[data-est-theme="dark"] .menu a.menu__item.is-active .menu__item-name { color: #f3f7fb !important; }
+                html[data-est-theme="dark"] .menu a.menu__item.is-active .menu__item-icon,
+                html[data-est-theme="dark"] .menu a.menu__item.is-active .menu__item-icon i,
+                html[data-est-theme="dark"] .menu a.menu__item.is-active .menu__item-icon::before,
+                html[data-est-theme="dark"] .menu a.menu__item.is-active .menu__item-icon i::before,
+                html[data-est-theme="dark"] .menu a.menu__item.is-active .menu__item-icon [class^="hde-"],
+                html[data-est-theme="dark"] .menu a.menu__item.is-active .menu__item-icon [class^="hde-"]::before {
+                    color: #f3f7fb !important;
+                    background-color: transparent !important;
+                    background: transparent !important;
+                    background-image: none !important;
+                    border-color: transparent !important;
+                    box-shadow: none !important;
+                }
+                html[data-est-theme="dark"] .el-button--primary,
+                html[data-est-theme="dark"] .el-button--primary:hover,
+                html[data-est-theme="dark"] .el-button--primary:focus {
+                    color: #fff !important;
+                    background-color: var(--est-theme-accent) !important;
+                    border-color: var(--est-theme-accent) !important;
+                }
+                html[data-est-theme="dark"] .el-button--info {
+                    color: var(--est-theme-text-secondary) !important;
+                    background-color: var(--est-theme-raised) !important;
+                    border-color: var(--est-theme-border-strong) !important;
+                }
+                html[data-est-theme="dark"] .el-button--info:hover { color: var(--est-theme-text) !important; background-color: var(--est-theme-hover) !important; }
+                html[data-est-theme="dark"] .el-button--success {
+                    color: #b7e7a3 !important;
+                    background-color: rgba(103,194,58,.14) !important;
+                    border-color: rgba(103,194,58,.46) !important;
+                }
+                html[data-est-theme="dark"] .el-button--warning {
+                    color: #f2c578 !important;
+                    background-color: rgba(230,162,60,.14) !important;
+                    border-color: rgba(230,162,60,.46) !important;
+                }
+                html[data-est-theme="dark"] .el-button--danger {
+                    color: #ffadad !important;
+                    background-color: rgba(245,108,108,.14) !important;
+                    border-color: rgba(245,108,108,.46) !important;
+                }
+                html[data-est-theme="dark"] .el-button--success:hover { background-color: rgba(103,194,58,.22) !important; }
+                html[data-est-theme="dark"] .el-button--warning:hover { background-color: rgba(230,162,60,.22) !important; }
+                html[data-est-theme="dark"] .el-button--danger:hover { background-color: rgba(245,108,108,.22) !important; }
+                html[data-est-theme="dark"] .el-button:focus-visible,
+                html[data-est-theme="dark"] .menu a.menu__item:focus-visible,
+                html[data-est-theme="dark"] .profile a.profile__item:focus-visible,
+                html[data-est-theme="dark"] .profile .profile__status:focus-visible {
+                    outline: 2px solid var(--est-theme-link) !important;
+                    outline-offset: 2px !important;
+                }
+                html[data-est-theme="dark"] .el-button:not(.el-button--primary):not(.el-button--success):not(.el-button--warning):not(.el-button--danger):not(.el-button--info):not(.el-button--text),
+                html[data-est-theme="dark"] .el-button.is-plain:not(.el-button--text) {
+                    color: var(--est-theme-text-secondary) !important;
+                    background-color: var(--est-theme-raised) !important;
+                    border-color: var(--est-theme-border-strong) !important;
+                }
+                html[data-est-theme="dark"] .el-button:not(.el-button--primary):not(.el-button--success):not(.el-button--warning):not(.el-button--danger):not(.el-button--info):not(.el-button--text):hover {
+                    color: var(--est-theme-text) !important;
+                    background-color: var(--est-theme-hover) !important;
+                    border-color: var(--est-theme-link) !important;
+                }
+                html[data-est-theme="dark"] .el-button--text {
+                    color: var(--est-theme-link) !important;
+                    background: transparent !important;
+                    border-color: transparent !important;
+                }
+                html[data-est-theme="dark"] .el-button--text:hover,
+                html[data-est-theme="dark"] .el-button--text:focus { color: #a4d9fb !important; background: var(--est-theme-hover) !important; }
+
+                html[data-est-theme="dark"] .el-input__inner,
+                html[data-est-theme="dark"] .el-textarea__inner,
+                html[data-est-theme="dark"] .el-select .el-input.is-focus .el-input__inner,
+                html[data-est-theme="dark"] .el-cascader .el-input__inner,
+                html[data-est-theme="dark"] .el-date-editor .el-input__inner {
+                    color: var(--est-theme-text) !important;
+                    background-color: #151d27 !important;
+                    border-color: var(--est-theme-border-strong) !important;
+                    caret-color: var(--est-theme-text) !important;
+                    box-shadow: none !important;
+                }
+                html[data-est-theme="dark"] .el-input__inner::placeholder,
+                html[data-est-theme="dark"] .el-textarea__inner::placeholder { color: var(--est-theme-text-muted) !important; }
+                html[data-est-theme="dark"] .el-input__inner:focus,
+                html[data-est-theme="dark"] .el-textarea__inner:focus,
+                html[data-est-theme="dark"] .el-input.is-focus .el-input__inner {
+                    border-color: var(--est-theme-link) !important;
+                    box-shadow: 0 0 0 2px rgba(117,196,244,.2) !important;
+                }
+                html[data-est-theme="dark"] .el-input.is-disabled .el-input__inner,
+                html[data-est-theme="dark"] .el-textarea.is-disabled .el-textarea__inner { background-color: #1b2530 !important; color: #7d8a99 !important; }
+                html[data-est-theme="dark"] .el-checkbox__inner,
+                html[data-est-theme="dark"] .el-radio__inner { background-color: #151d27 !important; border-color: var(--est-theme-border-strong) !important; }
+                html[data-est-theme="dark"] .el-loading-mask {
+                    background-color: rgba(7,11,16,.58) !important;
+                    backdrop-filter: blur(1px);
+                }
+                html[data-est-theme="dark"] .el-loading-spinner .circular,
+                html[data-est-theme="dark"] .el-loading-spinner .path { stroke: var(--est-theme-link) !important; }
+                html[data-est-theme="dark"] .el-loading-spinner .el-loading-text { color: var(--est-theme-text-secondary) !important; }
+
+                html[data-est-theme="dark"] .el-dialog,
+                html[data-est-theme="dark"] .el-message-box,
+                html[data-est-theme="dark"] .el-popover,
+                html[data-est-theme="dark"] .el-select-dropdown,
+                html[data-est-theme="dark"] .el-cascader__dropdown,
+                html[data-est-theme="dark"] .el-dropdown-menu,
+                html[data-est-theme="dark"] .el-picker-panel,
+                html[data-est-theme="dark"] .el-date-picker,
+                html[data-est-theme="dark"] .el-drawer,
+                html[data-est-theme="dark"] .el-notification,
+                html[data-est-theme="dark"] .el-autocomplete-suggestion,
+                html[data-est-theme="dark"] .el-color-dropdown {
+                    color: var(--est-theme-text) !important;
+                    background-color: var(--est-theme-raised) !important;
+                    border-color: var(--est-theme-border) !important;
+                }
+                html[data-est-theme="dark"] .el-dialog__header,
+                html[data-est-theme="dark"] .el-dialog__body,
+                html[data-est-theme="dark"] .el-dialog__footer,
+                html[data-est-theme="dark"] .el-message-box__header,
+                html[data-est-theme="dark"] .el-message-box__content,
+                html[data-est-theme="dark"] .el-message-box__btns { color: var(--est-theme-text) !important; }
+                html[data-est-theme="dark"] .el-dialog__title,
+                html[data-est-theme="dark"] .el-popover__title,
+                html[data-est-theme="dark"] .el-form-item__label { color: var(--est-theme-text-secondary) !important; }
+                html[data-est-theme="dark"] .el-select-dropdown__item,
+                html[data-est-theme="dark"] .el-cascader-node,
+                html[data-est-theme="dark"] .el-dropdown-menu__item,
+                html[data-est-theme="dark"] .el-picker-panel__content { color: var(--est-theme-text-secondary) !important; }
+                html[data-est-theme="dark"] .el-select-dropdown__item.hover,
+                html[data-est-theme="dark"] .el-select-dropdown__item:hover,
+                html[data-est-theme="dark"] .el-cascader-node:not(.is-disabled):hover,
+                html[data-est-theme="dark"] .el-dropdown-menu__item:not(.is-disabled):hover { background-color: var(--est-theme-hover) !important; }
+                html[data-est-theme="dark"] .el-table-filter,
+                html[data-est-theme="dark"] .el-table-filter__list-item { background-color: var(--est-theme-raised) !important; color: var(--est-theme-text-secondary) !important; }
+                html[data-est-theme="dark"] .el-table-filter__list-item:hover { background-color: var(--est-theme-hover) !important; }
+
+                html[data-est-theme="dark"] #ticket-app .ticket-detail__history-ticket,
+                html[data-est-theme="dark"] #ticket-app .ticket-detail__history-conversation { background-color: var(--est-theme-raised) !important; color: var(--est-theme-text-secondary) !important; }
+                html[data-est-theme="dark"] #ticket-app .ticket-detail__history-ticket_current { background-color: #2a3745 !important; color: var(--est-theme-text) !important; }
+                html[data-est-theme="dark"] #ticket-app .ticket-conversation__message-text_user {
+                    background-color: #293543 !important;
+                    border: 1px solid #3a4857;
+                    color: var(--est-theme-text) !important;
+                }
+                html[data-est-theme="dark"] #ticket-app .ticket-conversation__message-text_staff {
+                    background-color: #303d4b !important;
+                    border: 1px solid #41505f;
+                    color: var(--est-theme-text) !important;
+                }
+                html[data-est-theme="dark"] #ticket-app .ticket-conversation__message-text_comment {
+                    background-color: #263d49 !important;
+                    border: 1px solid #3c5664 !important;
+                    color: #e7edf4 !important;
+                }
+                html[data-est-theme="dark"] #ticket-app .ticket-conversation__message-text_comment a,
+                html[data-est-theme="dark"] #ticket-app .ticket-conversation__message-text_comment a strong {
+                    color: #a6e0ff !important;
+                    text-decoration: underline !important;
+                    text-decoration-color: rgba(166,224,255,.62) !important;
+                    text-underline-offset: 2px;
+                }
+                html[data-est-theme="dark"] #ticket-app .ticket-conversation__message-text_comment a:hover,
+                html[data-est-theme="dark"] #ticket-app .ticket-conversation__message-text_comment a:hover strong { color: #d0efff !important; }
+                html[data-est-theme="dark"] #ticket-app .ticket-conversation__message-html pre {
+                    background-color: #151d27 !important;
+                    border-color: var(--est-theme-border-strong) !important;
+                    color: #dce5ee !important;
+                }
+                html[data-est-theme="dark"] #ticket-app .ticket-conversation__message-reactions-span,
+                html[data-est-theme="dark"] #ticket-app .ticket-conversation__message-sent-button {
+                    background-color: var(--est-theme-raised) !important;
+                    border-color: var(--est-theme-border-strong) !important;
+                    color: var(--est-theme-text-secondary) !important;
+                }
+
+                html[data-est-theme="dark"] .ck,
+                html[data-est-theme="dark"] .ck.ck-editor,
+                html[data-est-theme="dark"] .ck.ck-toolbar,
+                html[data-est-theme="dark"] .ck.ck-toolbar .ck-toolbar__items,
+                html[data-est-theme="dark"] .ck.ck-dropdown__panel,
+                html[data-est-theme="dark"] .ck.ck-list,
+                html[data-est-theme="dark"] .ck.ck-input,
+                html[data-est-theme="dark"] .ck.ck-labeled-field-view__input-wrapper {
+                    --ck-color-base-foreground: #202b38;
+                    --ck-color-base-background: #19222d;
+                    --ck-color-base-border: #344252;
+                    --ck-color-base-text: #e7edf4;
+                    --ck-color-base-active: #23869b;
+                    --ck-color-base-active-focus: #35a0b7;
+                    --ck-color-focus-border: #55b4cb;
+                    --ck-color-focus-outer-shadow: rgba(53,160,183,.22);
+                    --ck-color-button-default-hover-background: #293747;
+                    --ck-color-button-default-active-background: #303e4d;
+                    --ck-color-button-on-background: #223b45;
+                    --ck-color-button-on-hover-background: #284b57;
+                    --ck-color-list-background: #202b38;
+                    --ck-color-list-button-hover-background: #293747;
+                    --ck-color-panel-background: #202b38;
+                    --ck-color-panel-border: #344252;
+                    --ck-color-toolbar-background: #19222d;
+                    --ck-color-toolbar-border: #344252;
+                    --ck-color-input-background: #151d27;
+                    --ck-color-input-border: #465667;
+                    --ck-color-input-text: #e7edf4;
+                    --ck-color-engine-placeholder-text: #8f9cab;
+                    --ck-color-link-default: #75c4f4;
+                    --ck-color-tooltip-background: #e7edf4;
+                    --ck-color-tooltip-text: #121820;
+                }
+                html[data-est-theme="dark"] .ck.ck-editor,
+                html[data-est-theme="dark"] .ck.ck-editor__top,
+                html[data-est-theme="dark"] .ck.ck-sticky-panel__content,
+                html[data-est-theme="dark"] .ck.ck-toolbar,
+                html[data-est-theme="dark"] .ck.ck-toolbar__items,
+                html[data-est-theme="dark"] .ck.ck-editor__main,
+                html[data-est-theme="dark"] .ck.ck-editor__editable_inline {
+                    border-color: #344252 !important;
+                    box-shadow: none !important;
+                }
+                html[data-est-theme="dark"] .ck.ck-editor__top,
+                html[data-est-theme="dark"] .ck.ck-sticky-panel__content,
+                html[data-est-theme="dark"] .ck.ck-toolbar,
+                html[data-est-theme="dark"] .ck.ck-toolbar__items { background: #19222d !important; }
+                html[data-est-theme="dark"] .ck.ck-editor__main,
+                html[data-est-theme="dark"] .ck.ck-editor__editable_inline { background: #151d27 !important; color: #e7edf4 !important; }
+                html[data-est-theme="dark"] .ck.ck-editor__editable_inline.ck-focused { border-color: #55b4cb !important; }
+                html[data-est-theme="dark"] .ck.ck-button:not(.ck-disabled):hover,
+                html[data-est-theme="dark"] .ck.ck-list__item .ck-button:hover { background-color: #293747 !important; }
+
+                html[data-est-theme="dark"] .emoji-hotbar {
+                    background: var(--est-theme-surface) !important;
+                    border-color: var(--est-theme-border) !important;
+                    box-shadow: 0 2px 8px rgba(0,0,0,.2) !important;
+                }
+                html[data-est-theme="dark"] .ticket-editor__ckeditor .ck-editor__main::before { background: var(--est-theme-border) !important; }
+                html[data-est-theme="dark"] .emoji-btn {
+                    background: var(--est-theme-raised) !important;
+                    border-color: var(--est-theme-border-strong) !important;
+                    color: var(--est-theme-text) !important;
+                }
+                html[data-est-theme="dark"] .emoji-btn:hover { background: var(--est-theme-hover) !important; }
+
+                html[data-est-theme="dark"] .est-settings-page {
+                    background: var(--est-theme-page) !important;
+                    color: var(--est-theme-text) !important;
+                    border-left-color: var(--est-theme-border) !important;
+                }
+                html[data-est-theme="dark"] .est-settings-modules,
+                html[data-est-theme="dark"] .est-settings-back,
+                html[data-est-theme="dark"] .est-settings-button,
+                html[data-est-theme="dark"] .est-settings-reset,
+                html[data-est-theme="dark"] .est-ticket-color-plus {
+                    background: var(--est-theme-surface) !important;
+                    color: var(--est-theme-text-secondary) !important;
+                    border-color: var(--est-theme-border-strong) !important;
+                }
+                html[data-est-theme="dark"] .est-settings-module,
+                html[data-est-theme="dark"] .est-settings-module-options,
+                html[data-est-theme="dark"] .est-settings-header h1 { color: var(--est-theme-text) !important; }
+                html[data-est-theme="dark"] .est-settings-module-block { border-top-color: var(--est-theme-border) !important; }
+                html[data-est-theme="dark"] .est-settings-hint,
+                html[data-est-theme="dark"] .est-settings-footer,
+                html[data-est-theme="dark"] .est-settings-sound-status { color: var(--est-theme-text-muted) !important; }
+                html[data-est-theme="dark"] .est-settings-button:hover,
+                html[data-est-theme="dark"] .est-settings-reset:hover,
+                html[data-est-theme="dark"] .est-ticket-color-plus:hover { color: var(--est-theme-link) !important; border-color: var(--est-theme-link) !important; }
+                html[data-est-theme="dark"] .est-settings-toggle::after { background: #f1f5f9 !important; }
+                html[data-est-theme="dark"] .est-ticket-color-trigger,
+                html[data-est-theme="dark"] .est-ticket-color-popup {
+                    background: var(--est-theme-raised) !important;
+                    border-color: var(--est-theme-border-strong) !important;
+                    color: var(--est-theme-text) !important;
+                }
+                html[data-est-theme="dark"] .est-ticket-color-popup { box-shadow: 0 8px 24px rgba(0,0,0,.38) !important; }
+                html[data-est-theme="dark"] .est-ticket-color-swatch { box-shadow: 0 0 0 2px var(--est-theme-raised) !important; outline-color: var(--est-theme-border-strong) !important; }
+                html[data-est-theme="dark"] .est-ticket-color-clear { background: var(--est-theme-surface) !important; color: var(--est-theme-text-secondary) !important; border-color: var(--est-theme-border-strong) !important; }
+            `);
+        }
+
+        observeFrames() {
+            if (typeof MutationObserver === 'undefined' || !document.documentElement) return;
+            this.frameObserver = new MutationObserver(records => {
+                this.updatePageScope();
+                const hasRelevantNode = records.some(record => [...record.addedNodes].some(node =>
+                    node.nodeType === Node.ELEMENT_NODE && (
+                        node.matches('iframe, #doks-chat-plugin') || node.querySelector('iframe, #doks-chat-plugin')
+                    )
+                ));
+                if (hasRelevantNode) this.applyToFrames();
+            });
+            this.frameObserver.observe(document.documentElement, { childList: true, subtree: true });
+            this.updatePageScope();
+            window.addEventListener('popstate', () => this.updatePageScope());
+            this.applyToFrames();
+        }
+
+        updatePageScope() {
+            const root = document.documentElement;
+            if (!root) return;
+            if (/(?:^|\/)(?:search_filter|filter|filters)(?:\/|$)/i.test(location.pathname)) {
+                root.dataset.estFilterPage = 'true';
+            } else {
+                delete root.dataset.estFilterPage;
+            }
+        }
+
+        applyToAssistantShadowRoots(rootDocument) {
+            if (!rootDocument?.querySelectorAll) return;
+            rootDocument.querySelectorAll('#doks-chat-plugin').forEach(host => {
+                const shadowRoot = host.shadowRoot;
+                if (!shadowRoot) return;
+                let style = shadowRoot.querySelector('#est-dark-theme-shadow-styles');
+                if (this.enabled) {
+                    if (!style) {
+                        style = rootDocument.createElement('style');
+                        style.id = 'est-dark-theme-shadow-styles';
+                        shadowRoot.prepend(style);
+                    }
+                    style.textContent = this.assistantShadowStyles;
+                    host.dataset.estTheme = 'dark';
+                } else {
+                    style?.remove();
+                    delete host.dataset.estTheme;
+                }
+            });
+        }
+
+        observeFrameDocument(frameDocument) {
+            if (this.frameDocumentObservers.has(frameDocument)) return;
+            const observer = new MutationObserver(records => {
+                const hasAppOrIframe = records.some(record => [...record.addedNodes].some(node =>
+                    node.nodeType === Node.ELEMENT_NODE && (
+                        node.matches('.app, iframe, #doks-chat-plugin') || node.querySelector('.app, iframe, #doks-chat-plugin')
+                    )
+                ));
+                if (hasAppOrIframe) this.applyToFrames();
+            });
+            observer.observe(frameDocument.documentElement, { childList: true, subtree: true });
+            this.frameDocumentObservers.set(frameDocument, observer);
+        }
+
+        applyToFrames() {
+            this.applyToAssistantShadowRoots(document);
+            const pendingFrames = [...document.querySelectorAll('iframe')];
+            const visitedFrames = new WeakSet();
+            while (pendingFrames.length) {
+                const frame = pendingFrames.shift();
+                if (visitedFrames.has(frame)) continue;
+                visitedFrames.add(frame);
+                if (!this.frameListeners.has(frame)) {
+                    this.frameListeners.add(frame);
+                    frame.addEventListener('load', () => this.applyToFrames());
+                }
+
+                let frameDocument;
+                try { frameDocument = frame.contentDocument; } catch { continue; }
+                if (!frameDocument?.documentElement) continue;
+                this.observeFrameDocument(frameDocument);
+                this.applyToAssistantShadowRoots(frameDocument);
+                pendingFrames.push(...frameDocument.querySelectorAll('iframe'));
+                const isAssistantFrame = Boolean(
+                    frameDocument.querySelector('.app') || frameDocument.querySelector('#doks-chat-plugin')
+                );
+                const isContactCardFrame = frame.classList.contains('contact-card-drawer__iframe')
+                    || /\/ru\/contacts\/user_card\//.test(frame.getAttribute('src') || '');
+                if (!isAssistantFrame && !isContactCardFrame) continue;
+
+                const frameRoot = frameDocument.documentElement;
+                const styleId = isContactCardFrame ? 'est-dark-theme-contact-card-styles' : 'est-dark-theme-frame-styles';
+                let style = frameDocument.getElementById(styleId);
+                if (this.enabled) {
+                    frameRoot.dataset.estTheme = 'dark';
+                    if (!style) {
+                        style = frameDocument.createElement('style');
+                        style.id = styleId;
+                        style.textContent = isContactCardFrame ? this.contactCardStyles : this.frameStyles;
+                        (frameDocument.head || frameRoot).append(style);
+                    }
+                } else {
+                    if (frameRoot.dataset.estTheme === 'dark') delete frameRoot.dataset.estTheme;
+                    style?.remove();
+                }
+            }
+        }
+
+        apply() {
+            const root = document.documentElement;
+            if (!root) return;
+            if (this.enabled) root.dataset.estTheme = 'dark';
+            else delete root.dataset.estTheme;
+            this.updatePageScope();
+            this.applyToFrames();
+            document.dispatchEvent(new CustomEvent('est-theme-change', { detail: { dark: this.enabled } }));
+        }
+
+        setEnabled(enabled) {
+            this.enabled = Boolean(enabled);
+            GM_setValue('est_module_dark_theme_enabled', this.enabled);
+            this.apply();
+        }
+    }
+
     class SettingsPage {
-        constructor(hotbar, sound, ticketColors) {
+        constructor(hotbar, sound, ticketColors, darkTheme) {
             this.hotbar = hotbar;
             this.sound = sound;
             this.ticketColors = ticketColors;
+            this.darkTheme = darkTheme;
             this.observeMenu();
             document.addEventListener('click', event => {
                 const link = event.target instanceof Element && event.target.closest('[data-est-settings]');
@@ -690,6 +2286,12 @@
                         </label>
                         <div class="est-settings-module-block">
                             <label class="est-settings-module">
+                                <span class="est-settings-module-name">Тёмная тема</span>
+                                <input class="est-settings-toggle" type="checkbox" role="switch" aria-label="Тёмная тема" data-est-dark-theme>
+                            </label>
+                        </div>
+                        <div class="est-settings-module-block">
+                            <label class="est-settings-module">
                                 <span class="est-settings-module-name">Звук уведомлений</span>
                                 <input class="est-settings-toggle" type="checkbox" role="switch" aria-label="Звук уведомлений" data-est-sound>
                             </label>
@@ -724,7 +2326,7 @@
                             </div>
                         </div>
                     </section>
-                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.7.17</footer>
+                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.8.0</footer>
                 </div>`;
             GM_addStyle(`
                 .est-settings-page { position: fixed; z-index: 2147483000; top: 0; left: 294px; right: 0; bottom: 0; box-sizing: border-box; border-left: 1px solid #e4e7ed; overflow: auto; background: #fff; color: #303133; font: 14px/1.5 'Helvetica Neue',Helvetica,Arial,sans-serif; }
@@ -764,6 +2366,11 @@
             const checkbox = page.querySelector('[data-est-hotbar]');
             checkbox.checked = this.hotbar.enabled;
             checkbox.addEventListener('change', () => this.hotbar.setEnabled(checkbox.checked));
+            const darkThemeToggle = page.querySelector('[data-est-dark-theme]');
+            darkThemeToggle.checked = this.darkTheme.enabled;
+            darkThemeToggle.addEventListener('change', () => {
+                this.darkTheme.setEnabled(darkThemeToggle.checked);
+            });
             const soundToggle = page.querySelector('[data-est-sound]');
             const soundOptions = page.querySelector('[data-est-sound-options]');
             soundToggle.checked = this.sound.moduleEnabled;
@@ -784,10 +2391,12 @@
         }
     }
 
+    const darkTheme = new DarkTheme();
+
     function initializeToolkit() {
         const hotbar = new EmojiHotbar();
         const ticketColors = new TicketColorModule();
-        new SettingsPage(hotbar, sound, ticketColors);
+        new SettingsPage(hotbar, sound, ticketColors, darkTheme);
     }
 
     if (document.readyState === 'loading') {
