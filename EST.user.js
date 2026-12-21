@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.8.3
+// @version      1.9.0
 // @author       https://t.me/LasqaMortale
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
@@ -2107,7 +2107,11 @@
                 html[data-est-theme="dark"] .est-settings-module-block { border-top-color: var(--est-theme-border) !important; }
                 html[data-est-theme="dark"] .est-settings-hint,
                 html[data-est-theme="dark"] .est-settings-footer,
-                html[data-est-theme="dark"] .est-settings-sound-status { color: var(--est-theme-text-muted) !important; }
+                html[data-est-theme="dark"] .est-settings-sound-status,
+                html[data-est-theme="dark"] .est-settings-background-status,
+                html[data-est-theme="dark"] .est-settings-background-note { color: var(--est-theme-text-muted) !important; }
+                html[data-est-theme="dark"] .est-settings-background-title { color: var(--est-theme-text-secondary) !important; }
+                html[data-est-theme="dark"] .est-settings-background-area { border-bottom-color: var(--est-theme-border) !important; }
                 html[data-est-theme="dark"] .est-settings-button:hover,
                 html[data-est-theme="dark"] .est-settings-reset:hover,
                 html[data-est-theme="dark"] .est-ticket-color-plus:hover { color: var(--est-theme-link) !important; border-color: var(--est-theme-link) !important; }
@@ -2247,12 +2251,338 @@
         }
     }
 
+    class CustomBackgroundsModule {
+        constructor() {
+            this.enabled = GM_getValue('est_module_custom_backgrounds_enabled', false) === true;
+            this.strength = Math.min(35, Math.max(5, Number(GM_getValue('est_custom_background_strength', 18)) || 18));
+            this.images = { filters: null, tickets: null };
+            this.objectUrls = { filters: null, tickets: null };
+            this.imagesLoaded = false;
+            this.installStyles();
+            this.database = null;
+            this.ready = this.enabled ? this.loadSavedImages() : Promise.resolve();
+            this.apply();
+        }
+
+        installStyles() {
+            GM_addStyle(`
+                html[data-est-background-filters="true"]:not([data-est-theme="dark"]) #ticket-app .ticket-list__content {
+                    background-color: transparent !important;
+                    background-image: linear-gradient(var(--est-background-overlay-light), var(--est-background-overlay-light)), var(--est-background-image-filters) !important;
+                    background-repeat: no-repeat !important;
+                    background-size: cover !important;
+                    background-position: center top !important;
+                }
+                html[data-est-background-filters="true"][data-est-theme="dark"] #ticket-app .ticket-list__content {
+                    background-color: transparent !important;
+                    background-image: linear-gradient(var(--est-background-overlay-dark), var(--est-background-overlay-dark)), var(--est-background-image-filters) !important;
+                    background-repeat: no-repeat !important;
+                    background-size: cover !important;
+                    background-position: center top !important;
+                }
+                html[data-est-background-filters="true"] #ticket-app .ticket-list__content .el-table,
+                html[data-est-background-filters="true"] #ticket-app .ticket-list__content .el-table__body-wrapper,
+                html[data-est-background-filters="true"] #ticket-app .ticket-list__content .el-table__body,
+                html[data-est-background-filters="true"] #ticket-app .ticket-list__content .el-table__fixed,
+                html[data-est-background-filters="true"] #ticket-app .ticket-list__content .el-table__fixed-right {
+                    background-color: transparent !important;
+                }
+                html[data-est-background-filters="true"]:not([data-est-theme="dark"]) #ticket-app .ticket-list__content .el-table__body tr {
+                    background-color: rgba(255,255,255,.3) !important;
+                }
+                html[data-est-background-filters="true"]:not([data-est-theme="dark"]) #ticket-app .ticket-list__content .el-table__body tr.el-table__row--striped {
+                    background-color: rgba(255,255,255,.48) !important;
+                }
+                html[data-est-background-filters="true"][data-est-theme="dark"] #ticket-app .ticket-list__content .el-table__body tr {
+                    background-color: rgba(25,34,45,.3) !important;
+                }
+                html[data-est-background-filters="true"][data-est-theme="dark"] #ticket-app .ticket-list__content .el-table__body tr.el-table__row--striped {
+                    background-color: rgba(30,40,52,.46) !important;
+                }
+                html[data-est-background-ticket="true"]:not([data-est-theme="dark"]) #ticket-app .ticket-conversation__messages {
+                    background-color: transparent !important;
+                    background-image: linear-gradient(var(--est-background-overlay-light), var(--est-background-overlay-light)), var(--est-background-image-tickets) !important;
+                    background-repeat: no-repeat !important;
+                    background-size: cover !important;
+                    background-position: center top !important;
+                    background-attachment: local !important;
+                }
+                html[data-est-background-ticket="true"][data-est-theme="dark"] #ticket-app .ticket-conversation__messages {
+                    background-color: transparent !important;
+                    background-image: linear-gradient(var(--est-background-overlay-dark), var(--est-background-overlay-dark)), var(--est-background-image-tickets) !important;
+                    background-repeat: no-repeat !important;
+                    background-size: cover !important;
+                    background-position: center top !important;
+                    background-attachment: local !important;
+                }
+            `);
+        }
+
+        openDatabase() {
+            return new Promise((resolve, reject) => {
+                if (!window.indexedDB) {
+                    reject(new Error('Локальное хранилище изображений недоступно'));
+                    return;
+                }
+                let request;
+                try { request = window.indexedDB.open('eddy-support-toolkit-backgrounds', 1); }
+                catch (error) { reject(error); return; }
+                request.onupgradeneeded = () => {
+                    const database = request.result;
+                    if (!database.objectStoreNames.contains('images')) database.createObjectStore('images');
+                };
+                request.onsuccess = () => {
+                    request.result.onversionchange = () => request.result.close();
+                    resolve(request.result);
+                };
+                request.onerror = () => reject(request.error || new Error('Не удалось открыть хранилище изображений'));
+                request.onblocked = () => reject(new Error('Хранилище изображений занято другой вкладкой'));
+            });
+        }
+
+        getDatabase() {
+            if (!this.database) this.database = this.openDatabase();
+            return this.database;
+        }
+
+        readImage(area) {
+            return this.getDatabase().then(database => new Promise((resolve, reject) => {
+                const transaction = database.transaction('images', 'readonly');
+                const request = transaction.objectStore('images').get(area);
+                request.onsuccess = () => resolve(request.result || null);
+                request.onerror = () => reject(request.error || new Error('Не удалось прочитать изображение'));
+            }));
+        }
+
+        writeImage(area, blob) {
+            return this.getDatabase().then(database => new Promise((resolve, reject) => {
+                const transaction = database.transaction('images', 'readwrite');
+                transaction.objectStore('images').put(blob, area);
+                transaction.oncomplete = () => resolve();
+                transaction.onerror = () => reject(transaction.error || new Error('Не удалось сохранить изображение'));
+                transaction.onabort = () => reject(transaction.error || new Error('Сохранение изображения отменено'));
+            }));
+        }
+
+        deleteImage(area) {
+            return this.getDatabase().then(database => new Promise((resolve, reject) => {
+                const transaction = database.transaction('images', 'readwrite');
+                transaction.objectStore('images').delete(area);
+                transaction.oncomplete = () => resolve();
+                transaction.onerror = () => reject(transaction.error || new Error('Не удалось удалить изображение'));
+                transaction.onabort = () => reject(transaction.error || new Error('Удаление изображения отменено'));
+            }));
+        }
+
+        async loadSavedImages() {
+            try {
+                const [filters, tickets] = await Promise.all([
+                    this.readImage('filters'),
+                    this.readImage('tickets')
+                ]);
+                this.images.filters = filters instanceof Blob ? filters : null;
+                this.images.tickets = tickets instanceof Blob ? tickets : null;
+                this.storageError = null;
+                this.imagesLoaded = true;
+                this.apply();
+            } catch (error) {
+                this.storageError = error;
+                console.warn('[EST] Custom backgrounds could not be loaded:', error);
+            }
+        }
+
+        async prepareImage(file) {
+            const allowedTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif']);
+            if (!file || !allowedTypes.has(file.type)) throw new Error('Выберите PNG, JPG, WebP, GIF или AVIF');
+            if (file.size > 15 * 1024 * 1024) throw new Error('Исходный файл должен быть меньше 15 МБ');
+            if (typeof createImageBitmap !== 'function') throw new Error('Браузер не поддерживает обработку изображений');
+
+            const bitmap = await createImageBitmap(file);
+            const maxSide = 2560;
+            const maxPixels = 4_194_304;
+            const initialScale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height), Math.sqrt(maxPixels / (bitmap.width * bitmap.height)));
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            if (!context) {
+                bitmap.close();
+                throw new Error('Не удалось подготовить изображение');
+            }
+            context.imageSmoothingEnabled = true;
+            context.imageSmoothingQuality = 'high';
+
+            try {
+                let bestBlob = null;
+                for (const scale of [1, .88, .76, .64]) {
+                    canvas.width = Math.max(1, Math.round(bitmap.width * initialScale * scale));
+                    canvas.height = Math.max(1, Math.round(bitmap.height * initialScale * scale));
+                    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+                    let blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', .84));
+                    if (!blob || blob.type !== 'image/webp') {
+                        context.globalCompositeOperation = 'destination-over';
+                        context.fillStyle = '#fff';
+                        context.fillRect(0, 0, canvas.width, canvas.height);
+                        context.globalCompositeOperation = 'source-over';
+                        blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', .82));
+                    }
+                    if (!blob) throw new Error('Не удалось сжать изображение');
+                    if (!bestBlob || blob.size < bestBlob.size) bestBlob = blob;
+                    if (blob.size <= 2 * 1024 * 1024) return blob;
+                }
+                if (bestBlob?.size <= 2 * 1024 * 1024) return bestBlob;
+                throw new Error('После сжатия изображение всё ещё больше 2 МБ');
+            } finally {
+                canvas.width = 0;
+                canvas.height = 0;
+                bitmap.close();
+            }
+        }
+
+        setEnabled(enabled) {
+            this.enabled = Boolean(enabled);
+            GM_setValue('est_module_custom_backgrounds_enabled', this.enabled);
+            if (this.enabled && !this.imagesLoaded) {
+                this.ready = this.loadSavedImages();
+            } else {
+                this.apply();
+            }
+        }
+
+        setStrength(value) {
+            this.strength = Math.min(35, Math.max(5, Number(value) || 18));
+            GM_setValue('est_custom_background_strength', this.strength);
+            this.apply();
+        }
+
+        async setImage(area, file) {
+            await this.ready;
+            const blob = await this.prepareImage(file);
+            await this.writeImage(area, blob);
+            this.storageError = null;
+            if (this.objectUrls[area]) URL.revokeObjectURL(this.objectUrls[area]);
+            this.objectUrls[area] = null;
+            this.images[area] = blob;
+            GM_setValue(`est_custom_background_${area}_name`, file.name.slice(0, 100));
+            this.apply();
+            return blob;
+        }
+
+        async clearImage(area) {
+            await this.ready;
+            await this.deleteImage(area);
+            this.storageError = null;
+            this.images[area] = null;
+            if (this.objectUrls[area]) URL.revokeObjectURL(this.objectUrls[area]);
+            this.objectUrls[area] = null;
+            GM_deleteValue(`est_custom_background_${area}_name`);
+            this.apply();
+        }
+
+        apply() {
+            const root = document.documentElement;
+            if (!root) return;
+            if (!this.enabled) {
+                delete root.dataset.estBackgroundFilters;
+                delete root.dataset.estBackgroundTicket;
+                root.style.removeProperty('--est-background-overlay-light');
+                root.style.removeProperty('--est-background-overlay-dark');
+                root.style.removeProperty('--est-background-image-filters');
+                root.style.removeProperty('--est-background-image-tickets');
+                for (const area of ['filters', 'tickets']) {
+                    if (this.objectUrls[area]) URL.revokeObjectURL(this.objectUrls[area]);
+                    this.objectUrls[area] = null;
+                }
+                return;
+            }
+
+            const overlay = 1 - this.strength / 100;
+            root.style.setProperty('--est-background-overlay-light', `rgba(255,255,255,${overlay})`);
+            root.style.setProperty('--est-background-overlay-dark', `rgba(18,24,32,${overlay})`);
+            for (const area of ['filters', 'tickets']) {
+                const datasetKey = area === 'filters' ? 'estBackgroundFilters' : 'estBackgroundTicket';
+                if (!this.images[area]) {
+                    delete root.dataset[datasetKey];
+                    root.style.removeProperty(`--est-background-image-${area}`);
+                    if (this.objectUrls[area]) URL.revokeObjectURL(this.objectUrls[area]);
+                    this.objectUrls[area] = null;
+                    continue;
+                }
+                if (!this.objectUrls[area]) this.objectUrls[area] = URL.createObjectURL(this.images[area]);
+                root.dataset[datasetKey] = 'true';
+                root.style.setProperty(`--est-background-image-${area}`, `url("${this.objectUrls[area]}")`);
+            }
+        }
+
+        bindSettings(page) {
+            const toggle = page.querySelector('[data-est-backgrounds]');
+            const options = page.querySelector('[data-est-background-options]');
+            const strength = page.querySelector('[data-est-background-strength]');
+            const strengthValue = page.querySelector('[data-est-background-strength-value]');
+            toggle.checked = this.enabled;
+            options.hidden = !this.enabled;
+            strength.value = String(this.strength);
+            strengthValue.textContent = `${this.strength}%`;
+            toggle.addEventListener('change', () => {
+                this.setEnabled(toggle.checked);
+                options.hidden = !toggle.checked;
+            });
+            strength.addEventListener('input', () => {
+                this.setStrength(strength.value);
+                strengthValue.textContent = `${this.strength}%`;
+            });
+
+            const refreshStatus = area => {
+                const status = page.querySelector(`[data-est-background-status="${area}"]`);
+                const name = GM_getValue(`est_custom_background_${area}_name`, '');
+                status.textContent = this.storageError
+                    ? 'Локальное хранилище изображений недоступно'
+                    : name || (this.images[area] ? 'Фон сохранён' : 'Фон не выбран');
+                status.title = status.textContent;
+            };
+            this.ready.then(() => ['filters', 'tickets'].forEach(refreshStatus));
+            ['filters', 'tickets'].forEach(area => {
+                const input = page.querySelector(`[data-est-background-file="${area}"]`);
+                const select = page.querySelector(`[data-est-background-select="${area}"]`);
+                const remove = page.querySelector(`[data-est-background-remove="${area}"]`);
+                const status = page.querySelector(`[data-est-background-status="${area}"]`);
+                select.addEventListener('click', () => input.click());
+                input.addEventListener('change', async () => {
+                    const file = input.files?.[0];
+                    if (!file) return;
+                    status.textContent = 'Сжимаю и сохраняю…';
+                    try {
+                        const blob = await this.setImage(area, file);
+                        status.textContent = `${file.name} · ${(blob.size / 1024).toFixed(0)} КБ`;
+                        status.title = status.textContent;
+                    } catch (error) {
+                        status.textContent = error?.message || 'Не удалось сохранить фон';
+                        status.title = status.textContent;
+                    } finally {
+                        input.value = '';
+                    }
+                });
+                remove.addEventListener('click', async () => {
+                    remove.disabled = true;
+                    try {
+                        await this.clearImage(area);
+                        refreshStatus(area);
+                    } catch (error) {
+                        status.textContent = error?.message || 'Не удалось удалить фон';
+                    } finally {
+                        remove.disabled = false;
+                    }
+                });
+                refreshStatus(area);
+            });
+        }
+    }
+
     class SettingsPage {
-        constructor(hotbar, sound, ticketColors, darkTheme) {
+        constructor(hotbar, sound, ticketColors, darkTheme, customBackgrounds) {
             this.hotbar = hotbar;
             this.sound = sound;
             this.ticketColors = ticketColors;
             this.darkTheme = darkTheme;
+            this.customBackgrounds = customBackgrounds;
             this.observeMenu();
             document.addEventListener('click', event => {
                 const link = event.target instanceof Element && event.target.closest('[data-est-settings]');
@@ -2319,6 +2649,37 @@
                         </div>
                         <div class="est-settings-module-block">
                             <label class="est-settings-module">
+                                <span class="est-settings-module-name">Кастомные фоны</span>
+                                <input class="est-settings-toggle" type="checkbox" role="switch" aria-label="Кастомные фоны" data-est-backgrounds>
+                            </label>
+                            <div class="est-settings-module-options" data-est-background-options hidden>
+                                <div class="est-settings-background-area">
+                                    <div class="est-settings-background-title">Список заявок · один фон для всех фильтров</div>
+                                    <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" data-est-background-file="filters" hidden>
+                                    <div class="est-settings-background-actions">
+                                        <button type="button" class="est-settings-button" data-est-background-select="filters">Выбрать изображение</button>
+                                        <button type="button" class="est-settings-button" data-est-background-remove="filters">Убрать</button>
+                                    </div>
+                                    <div class="est-settings-background-status" data-est-background-status="filters"></div>
+                                </div>
+                                <div class="est-settings-background-area">
+                                    <div class="est-settings-background-title">Переписка в заявках</div>
+                                    <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" data-est-background-file="tickets" hidden>
+                                    <div class="est-settings-background-actions">
+                                        <button type="button" class="est-settings-button" data-est-background-select="tickets">Выбрать изображение</button>
+                                        <button type="button" class="est-settings-button" data-est-background-remove="tickets">Убрать</button>
+                                    </div>
+                                    <div class="est-settings-background-status" data-est-background-status="tickets"></div>
+                                </div>
+                                <label class="est-settings-volume">
+                                    <span>Видимость изображения <span data-est-background-strength-value></span></span>
+                                    <input type="range" min="5" max="35" step="1" data-est-background-strength>
+                                </label>
+                                <div class="est-settings-background-note">Изображения уменьшаются максимум до 2560 px по длинной стороне и 4 Мп, сжимаются до 2 МБ перед сохранением. Поверх фона остаётся мягкий слой для читаемости.</div>
+                            </div>
+                        </div>
+                        <div class="est-settings-module-block">
+                            <label class="est-settings-module">
                                 <span class="est-settings-module-name">Звук уведомлений</span>
                                 <input class="est-settings-toggle" type="checkbox" role="switch" aria-label="Звук уведомлений" data-est-sound>
                             </label>
@@ -2353,7 +2714,7 @@
                             </div>
                         </div>
                     </section>
-                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.8.3</footer>
+                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.9.0</footer>
                 </div>`;
             GM_addStyle(`
                 .est-settings-page { position: fixed; z-index: 2147483000; top: 0; left: 294px; right: 0; bottom: 0; box-sizing: border-box; border-left: 1px solid #e4e7ed; overflow: auto; background: #fff; color: #303133; font: 14px/1.5 'Helvetica Neue',Helvetica,Arial,sans-serif; }
@@ -2380,6 +2741,11 @@
                 .est-settings-sound-status { min-height: 18px; margin-top: 5px; color: #909399; font-size: 12px; overflow-wrap: anywhere; }
                 .est-settings-volume { display: grid; gap: 3px; margin-top: 9px; }
                 .est-settings-volume input { width: 100%; accent-color: #23869b; }
+                .est-settings-background-area { padding: 8px 0 6px; border-bottom: 1px solid #e7e8e9; }
+                .est-settings-background-title { margin-bottom: 6px; color: #606266; font-weight: 500; }
+                .est-settings-background-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+                .est-settings-background-status { min-height: 18px; margin-top: 4px; color: #909399; font-size: 12px; overflow-wrap: anywhere; }
+                .est-settings-background-note { margin-top: 9px; color: #909399; font-size: 12px; }
                 .est-settings-reset { margin-top: 10px; }
                 .est-settings-hint { color: #909399; font-size: 12px; }
                 .est-ticket-settings-palette { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 7px; }
@@ -2398,6 +2764,7 @@
             darkThemeToggle.addEventListener('change', () => {
                 this.darkTheme.setEnabled(darkThemeToggle.checked);
             });
+            this.customBackgrounds.bindSettings(page);
             const soundToggle = page.querySelector('[data-est-sound]');
             const soundOptions = page.querySelector('[data-est-sound-options]');
             soundToggle.checked = this.sound.moduleEnabled;
@@ -2419,11 +2786,12 @@
     }
 
     const darkTheme = new DarkTheme();
+    const customBackgrounds = new CustomBackgroundsModule();
 
     function initializeToolkit() {
         const hotbar = new EmojiHotbar();
         const ticketColors = new TicketColorModule();
-        new SettingsPage(hotbar, sound, ticketColors, darkTheme);
+        new SettingsPage(hotbar, sound, ticketColors, darkTheme, customBackgrounds);
     }
 
     if (document.readyState === 'loading') {
