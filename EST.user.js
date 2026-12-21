@@ -61,6 +61,8 @@
             this.domObserver = null;
             this.activeRemoveBtn = null;
             this.removeTimeout = null;
+            this.draggedButton = null;
+            this.dragMoved = false;
             this.lastEditorText = '';
 
             this.start();
@@ -122,10 +124,12 @@
                 .emoji-hotbar .ticket-editor__emoji-box .hde-smile { font-size: 16px !important; }
                 .emoji-btn {
                     width: 32px; height: 32px; padding: 0; border: 1px solid #e5e7eb;
-                    border-radius: 6px; background: #fafafa; cursor: pointer;
+                    border-radius: 6px; background: #fafafa; cursor: grab;
                     display: flex; align-items: center; justify-content: center;
                     font: inherit; font-size: 16px; transition: .15s ease;
                 }
+                .emoji-btn:active { cursor: grabbing; }
+                .emoji-btn.is-dragging { opacity: .4; }
                 .emoji-btn:hover { background: rgba(64,158,255,.15); }
                 @keyframes removePulse {
                     0% { box-shadow: 0 0 0 0 rgba(255,0,0,.4); }
@@ -189,11 +193,49 @@
             button.type = 'button';
             button.className = 'emoji-btn';
             button.textContent = emoji;
+            button.dataset.emoji = emoji;
+            button.draggable = true;
             button.setAttribute('aria-label', `Эмодзи ${emoji}`);
+            button.title = 'Перетащите, чтобы изменить порядок · ПКМ — удалить';
 
             button.addEventListener('click', () => {
                 if (this.activeRemoveBtn) return this.resetRemoveState();
                 this.insertEmoji(emoji);
+            });
+            button.addEventListener('dragstart', event => {
+                if (this.activeRemoveBtn) {
+                    event.preventDefault();
+                    return;
+                }
+                this.draggedButton = button;
+                this.dragMoved = false;
+                button.classList.add('is-dragging');
+                if (event.dataTransfer) {
+                    event.dataTransfer.effectAllowed = 'move';
+                    event.dataTransfer.setData('text/plain', emoji);
+                }
+            });
+            button.addEventListener('dragover', event => {
+                const dragged = this.draggedButton;
+                if (!dragged || dragged === button || button.parentElement !== this.panel) return;
+                event.preventDefault();
+                const rect = button.getBoundingClientRect();
+                const insertAfter = event.clientX >= rect.left + rect.width / 2;
+                if (insertAfter && button.nextElementSibling !== dragged) {
+                    button.after(dragged);
+                    this.dragMoved = true;
+                } else if (!insertAfter && button.previousElementSibling !== dragged) {
+                    button.before(dragged);
+                    this.dragMoved = true;
+                }
+            });
+            button.addEventListener('dragend', () => {
+                button.classList.remove('is-dragging');
+                if (this.draggedButton !== button) return;
+                this.draggedButton = null;
+                if (!this.dragMoved || !this.panel?.isConnected) return;
+                this.emojis = Array.from(this.panel.querySelectorAll('.emoji-btn'), item => item.dataset.emoji);
+                this.save();
             });
             button.addEventListener('contextmenu', event => {
                 event.preventDefault();
