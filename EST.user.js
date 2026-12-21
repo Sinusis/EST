@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.9.3
+// @version      1.9.4
 // @author       https://t.me/LasqaMortale
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
@@ -2304,10 +2304,28 @@
                 html[data-est-background-filters="true"]:not([data-est-theme="dark"]) [data-est-custom-background-target="filters"] .el-table__body tr.el-table__row--striped {
                     background-color: rgba(245,248,251,var(--est-background-element-opacity, .65)) !important;
                 }
+                html[data-est-background-filters="true"]:not([data-est-theme="dark"]) [data-est-custom-background-target="filters"] .el-table__body tr > td.el-table__cell,
+                html[data-est-background-filters="true"]:not([data-est-theme="dark"]) [data-est-custom-background-target="filters"] .el-table__body tr:hover > td.el-table__cell,
+                html[data-est-background-filters="true"]:not([data-est-theme="dark"]) [data-est-custom-background-target="filters"] .el-table__body tr.current-row > td.el-table__cell {
+                    background-color: rgba(255,255,255,var(--est-background-element-opacity, .65)) !important;
+                }
+                html[data-est-background-filters="true"]:not([data-est-theme="dark"]) [data-est-custom-background-target="filters"] .el-table__body tr.el-table__row--striped > td.el-table__cell,
+                html[data-est-background-filters="true"]:not([data-est-theme="dark"]) [data-est-custom-background-target="filters"] .el-table__body tr.el-table__row--striped:hover > td.el-table__cell {
+                    background-color: rgba(245,248,251,var(--est-background-element-opacity, .65)) !important;
+                }
                 html[data-est-background-filters="true"][data-est-theme="dark"] [data-est-custom-background-target="filters"] .el-table__body tr {
                     background-color: rgba(25,34,45,var(--est-background-element-opacity, .65)) !important;
                 }
                 html[data-est-background-filters="true"][data-est-theme="dark"] [data-est-custom-background-target="filters"] .el-table__body tr.el-table__row--striped {
+                    background-color: rgba(30,40,52,var(--est-background-element-opacity, .65)) !important;
+                }
+                html[data-est-background-filters="true"][data-est-theme="dark"] [data-est-custom-background-target="filters"] .el-table__body tr > td.el-table__cell,
+                html[data-est-background-filters="true"][data-est-theme="dark"] [data-est-custom-background-target="filters"] .el-table__body tr:hover > td.el-table__cell,
+                html[data-est-background-filters="true"][data-est-theme="dark"] [data-est-custom-background-target="filters"] .el-table__body tr.current-row > td.el-table__cell {
+                    background-color: rgba(25,34,45,var(--est-background-element-opacity, .65)) !important;
+                }
+                html[data-est-background-filters="true"][data-est-theme="dark"] [data-est-custom-background-target="filters"] .el-table__body tr.el-table__row--striped > td.el-table__cell,
+                html[data-est-background-filters="true"][data-est-theme="dark"] [data-est-custom-background-target="filters"] .el-table__body tr.el-table__row--striped:hover > td.el-table__cell {
                     background-color: rgba(30,40,52,var(--est-background-element-opacity, .65)) !important;
                 }
                 html[data-est-background-ticket="true"]:not([data-est-theme="dark"]) [data-est-custom-background-target="tickets"] {
@@ -2880,7 +2898,7 @@
                             </div>
                         </div>
                     </section>
-                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.9.3</footer>
+                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.9.4</footer>
                 </div>`;
             GM_addStyle(`
                 .est-settings-page { position: fixed; z-index: 2147483000; top: 0; left: 294px; right: 0; bottom: 0; box-sizing: border-box; border-left: 1px solid #e4e7ed; overflow: auto; background: #fff; color: #303133; font: 14px/1.5 'Helvetica Neue',Helvetica,Arial,sans-serif; }
