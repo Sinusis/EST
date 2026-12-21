@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.8.1
+// @version      1.8.2
 // @author       https://t.me/LasqaMortale
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
@@ -1711,6 +1711,14 @@
                 html[data-est-theme="dark"] #ticket-app .ticket-list .ticket-list-column-title__container .ticket-list-column-title__icon,
                 html[data-est-theme="dark"] #ticket-app .ticket-list .ticket-list-column-title__info-button button,
                 html[data-est-theme="dark"] #ticket-app .ticket-list .ticket-list-column-title__new-window button { color: var(--est-theme-text-secondary) !important; }
+                html[data-est-theme="dark"] #ticket-app .ticket-list button.text-button.user-color {
+                    color: var(--est-theme-link) !important;
+                    background: transparent !important;
+                    border-color: transparent !important;
+                }
+                html[data-est-theme="dark"] #ticket-app .ticket-list button.text-button.user-color:hover {
+                    color: #a4d9fb !important;
+                }
                 html[data-est-theme="dark"] .el-table__empty-text { color: var(--est-theme-text-muted) !important; }
 
                 html[data-est-theme="dark"] .el-card,
@@ -2339,7 +2347,7 @@
                             </div>
                         </div>
                     </section>
-                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.8.1</footer>
+                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.8.2</footer>
                 </div>`;
             GM_addStyle(`
                 .est-settings-page { position: fixed; z-index: 2147483000; top: 0; left: 294px; right: 0; bottom: 0; box-sizing: border-box; border-left: 1px solid #e4e7ed; overflow: auto; background: #fff; color: #303133; font: 14px/1.5 'Helvetica Neue',Helvetica,Arial,sans-serif; }
