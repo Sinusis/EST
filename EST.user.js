@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.8.0
+// @version      1.8.1
 // @author       https://t.me/LasqaMortale
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
@@ -1532,10 +1532,23 @@
                 html[data-est-theme="dark"] #ticket-app .ticket-sidebar__filter-strip,
                 html[data-est-theme="dark"] #ticket-app .ticket-list__heading,
                 html[data-est-theme="dark"] #ticket-app .ticket-detail__title { border-color: var(--est-theme-border) !important; }
-                html[data-est-theme="dark"] #ticket-app .ticket-list__heading .ticket-list__filter-count {
-                    color: var(--est-theme-text) !important;
-                    background: var(--est-theme-raised) !important;
+                html[data-est-theme="dark"] #ticket-app .ticket-list__filter-count {
+                    display: inline-flex !important;
+                    align-items: center !important;
+                    justify-content: center !important;
+                    min-width: 22px !important;
+                    min-height: 22px !important;
+                    padding: 0 6px !important;
+                    color: #f3f7fb !important;
+                    background: var(--est-theme-selected) !important;
                     border: 1px solid var(--est-theme-border-strong) !important;
+                    border-radius: 999px !important;
+                    box-shadow: none !important;
+                }
+                html[data-est-theme="dark"] #ticket-app .ticket-list__filter-count > span {
+                    color: inherit !important;
+                    background: transparent !important;
+                    line-height: 1 !important;
                 }
                 html[data-est-theme="dark"] #ticket-app #tab-post,
                 html[data-est-theme="dark"] #ticket-app #tab-comment {
@@ -2326,7 +2339,7 @@
                             </div>
                         </div>
                     </section>
-                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.8.0</footer>
+                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.8.1</footer>
                 </div>`;
             GM_addStyle(`
                 .est-settings-page { position: fixed; z-index: 2147483000; top: 0; left: 294px; right: 0; bottom: 0; box-sizing: border-box; border-left: 1px solid #e4e7ed; overflow: auto; background: #fff; color: #303133; font: 14px/1.5 'Helvetica Neue',Helvetica,Arial,sans-serif; }
