@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.9.0
+// @version      1.9.1
 // @author       https://t.me/LasqaMortale
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
@@ -570,7 +570,6 @@
 
         bindSettings(page) {
             const toggle = page.querySelector('[data-est-ticket-colors]');
-            const options = page.querySelector('[data-est-ticket-color-options]');
             const palette = page.querySelector('[data-est-ticket-palette]');
             const picker = page.querySelector('[data-est-ticket-color-picker]');
             const brightness = page.querySelector('[data-est-ticket-brightness]');
@@ -601,10 +600,8 @@
                 palette.append(add);
             };
             toggle.checked = this.enabled;
-            options.hidden = !this.enabled;
             toggle.addEventListener('change', () => {
                 this.setEnabled(toggle.checked);
-                options.hidden = !toggle.checked;
             });
             brightness.value = String(this.brightness);
             brightnessValue.textContent = `${this.brightness}%`;
@@ -2104,6 +2101,8 @@
                 html[data-est-theme="dark"] .est-settings-module,
                 html[data-est-theme="dark"] .est-settings-module-options,
                 html[data-est-theme="dark"] .est-settings-header h1 { color: var(--est-theme-text) !important; }
+                html[data-est-theme="dark"] .est-settings-disclosure { color: var(--est-theme-text-muted) !important; }
+                html[data-est-theme="dark"] .est-settings-disclosure:hover:not(:disabled) { background: var(--est-theme-hover) !important; color: var(--est-theme-link) !important; border-color: var(--est-theme-border-strong) !important; }
                 html[data-est-theme="dark"] .est-settings-module-block { border-top-color: var(--est-theme-border) !important; }
                 html[data-est-theme="dark"] .est-settings-hint,
                 html[data-est-theme="dark"] .est-settings-footer,
@@ -2257,49 +2256,56 @@
             this.strength = Math.min(35, Math.max(5, Number(GM_getValue('est_custom_background_strength', 18)) || 18));
             this.images = { filters: null, tickets: null };
             this.objectUrls = { filters: null, tickets: null };
+            this.targets = { filters: null, tickets: null };
+            this.pageWindow = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
+            this.targetObserver = null;
+            this.targetRefreshTimer = null;
             this.imagesLoaded = false;
             this.installStyles();
             this.database = null;
             this.ready = this.enabled ? this.loadSavedImages() : Promise.resolve();
             this.apply();
+            this.refreshTargets();
         }
 
         installStyles() {
             GM_addStyle(`
-                html[data-est-background-filters="true"]:not([data-est-theme="dark"]) #ticket-app .ticket-list__content {
+                html[data-est-background-filters="true"]:not([data-est-theme="dark"]) [data-est-custom-background-target="filters"] {
                     background-color: transparent !important;
                     background-image: linear-gradient(var(--est-background-overlay-light), var(--est-background-overlay-light)), var(--est-background-image-filters) !important;
                     background-repeat: no-repeat !important;
                     background-size: cover !important;
                     background-position: center top !important;
                 }
-                html[data-est-background-filters="true"][data-est-theme="dark"] #ticket-app .ticket-list__content {
+                html[data-est-background-filters="true"][data-est-theme="dark"] [data-est-custom-background-target="filters"] {
                     background-color: transparent !important;
                     background-image: linear-gradient(var(--est-background-overlay-dark), var(--est-background-overlay-dark)), var(--est-background-image-filters) !important;
                     background-repeat: no-repeat !important;
                     background-size: cover !important;
                     background-position: center top !important;
                 }
-                html[data-est-background-filters="true"] #ticket-app .ticket-list__content .el-table,
-                html[data-est-background-filters="true"] #ticket-app .ticket-list__content .el-table__body-wrapper,
-                html[data-est-background-filters="true"] #ticket-app .ticket-list__content .el-table__body,
-                html[data-est-background-filters="true"] #ticket-app .ticket-list__content .el-table__fixed,
-                html[data-est-background-filters="true"] #ticket-app .ticket-list__content .el-table__fixed-right {
+                html[data-est-background-filters="true"] [data-est-custom-background-target="filters"],
+                html[data-est-background-filters="true"] [data-est-custom-background-target="filters"] .el-table,
+                html[data-est-background-filters="true"] [data-est-custom-background-target="filters"] .el-table__body-wrapper,
+                html[data-est-background-filters="true"] [data-est-custom-background-target="filters"] .el-table__body,
+                html[data-est-background-filters="true"] [data-est-custom-background-target="filters"] .el-table__empty-block,
+                html[data-est-background-filters="true"] [data-est-custom-background-target="filters"] .el-table__fixed,
+                html[data-est-background-filters="true"] [data-est-custom-background-target="filters"] .el-table__fixed-right {
                     background-color: transparent !important;
                 }
-                html[data-est-background-filters="true"]:not([data-est-theme="dark"]) #ticket-app .ticket-list__content .el-table__body tr {
+                html[data-est-background-filters="true"]:not([data-est-theme="dark"]) [data-est-custom-background-target="filters"] .el-table__body tr {
                     background-color: rgba(255,255,255,.3) !important;
                 }
-                html[data-est-background-filters="true"]:not([data-est-theme="dark"]) #ticket-app .ticket-list__content .el-table__body tr.el-table__row--striped {
+                html[data-est-background-filters="true"]:not([data-est-theme="dark"]) [data-est-custom-background-target="filters"] .el-table__body tr.el-table__row--striped {
                     background-color: rgba(255,255,255,.48) !important;
                 }
-                html[data-est-background-filters="true"][data-est-theme="dark"] #ticket-app .ticket-list__content .el-table__body tr {
+                html[data-est-background-filters="true"][data-est-theme="dark"] [data-est-custom-background-target="filters"] .el-table__body tr {
                     background-color: rgba(25,34,45,.3) !important;
                 }
-                html[data-est-background-filters="true"][data-est-theme="dark"] #ticket-app .ticket-list__content .el-table__body tr.el-table__row--striped {
+                html[data-est-background-filters="true"][data-est-theme="dark"] [data-est-custom-background-target="filters"] .el-table__body tr.el-table__row--striped {
                     background-color: rgba(30,40,52,.46) !important;
                 }
-                html[data-est-background-ticket="true"]:not([data-est-theme="dark"]) #ticket-app .ticket-conversation__messages {
+                html[data-est-background-ticket="true"]:not([data-est-theme="dark"]) [data-est-custom-background-target="tickets"] {
                     background-color: transparent !important;
                     background-image: linear-gradient(var(--est-background-overlay-light), var(--est-background-overlay-light)), var(--est-background-image-tickets) !important;
                     background-repeat: no-repeat !important;
@@ -2307,7 +2313,7 @@
                     background-position: center top !important;
                     background-attachment: local !important;
                 }
-                html[data-est-background-ticket="true"][data-est-theme="dark"] #ticket-app .ticket-conversation__messages {
+                html[data-est-background-ticket="true"][data-est-theme="dark"] [data-est-custom-background-target="tickets"] {
                     background-color: transparent !important;
                     background-image: linear-gradient(var(--est-background-overlay-dark), var(--est-background-overlay-dark)), var(--est-background-image-tickets) !important;
                     background-repeat: no-repeat !important;
@@ -2316,6 +2322,81 @@
                     background-attachment: local !important;
                 }
             `);
+        }
+
+        setTarget(area, element) {
+            const previous = this.targets[area];
+            if (previous === element) return;
+            if (previous?.getAttribute('data-est-custom-background-target') === area) {
+                previous.removeAttribute('data-est-custom-background-target');
+            }
+            this.targets[area] = element || null;
+            if (element) element.setAttribute('data-est-custom-background-target', area);
+        }
+
+        isStoredImage(value) {
+            return value != null && Object.prototype.toString.call(value) === '[object Blob]' &&
+                typeof value.size === 'number' && typeof value.slice === 'function';
+        }
+
+        findFiltersTarget() {
+            const content = document.querySelector('.ticket-list__content');
+            if (content) return content;
+            const table = Array.from(document.querySelectorAll('.el-table')).find(element =>
+                element.querySelector('.ticket-list-column-title') && element.querySelector('.el-table__body-wrapper')
+            );
+            return table?.closest('.ticket-list') || table || null;
+        }
+
+        findTicketsTarget() {
+            const message = document.querySelector('.ticket-conversation__message');
+            if (!message) return document.querySelector('.ticket-conversation__messages, .ticket-conversation__list') || null;
+
+            const conversation = message.closest('.ticket-conversation');
+            const boundary = conversation || message.closest('#ticket-app') || message.parentElement;
+            for (let element = message.parentElement; element; element = element.parentElement) {
+                const style = this.pageWindow.getComputedStyle(element);
+                const canScroll = /(auto|scroll|overlay)/.test(`${style.overflowY} ${style.overflow}`);
+                if (canScroll && element.clientHeight > 120 && element.scrollHeight > element.clientHeight + 4) return element;
+                if (element === boundary) break;
+            }
+
+            const knownList = conversation?.querySelector('.ticket-conversation__messages, .ticket-conversation__list, .ticket-conversation__body');
+            return knownList || message.parentElement || conversation || null;
+        }
+
+        refreshTargets() {
+            const hasFiltersImage = this.enabled && Boolean(this.images.filters);
+            const hasTicketsImage = this.enabled && Boolean(this.images.tickets);
+            this.setTarget('filters', hasFiltersImage ? this.findFiltersTarget() : null);
+            this.setTarget('tickets', hasTicketsImage ? this.findTicketsTarget() : null);
+            this.updateTargetObserver();
+        }
+
+        updateTargetObserver() {
+            const shouldObserve = this.enabled && (this.images.filters || this.images.tickets);
+            if (!shouldObserve) {
+                this.targetObserver?.disconnect();
+                this.targetObserver = null;
+                if (this.targetRefreshTimer) clearTimeout(this.targetRefreshTimer);
+                this.targetRefreshTimer = null;
+                return;
+            }
+            if (this.targetObserver || typeof MutationObserver !== 'function') return;
+            this.targetObserver = new MutationObserver(records => {
+                const relevantTarget = '.ticket-list__content, .el-table, .ticket-conversation__message, .ticket-conversation__messages, .ticket-conversation__list, .ticket-conversation__body';
+                const shouldRefresh = records.some(record =>
+                    [...record.addedNodes, ...record.removedNodes].some(node => node.nodeType === Node.ELEMENT_NODE &&
+                        (node.matches(relevantTarget) || node.querySelector(relevantTarget)))
+                );
+                if (!shouldRefresh) return;
+                if (this.targetRefreshTimer) return;
+                this.targetRefreshTimer = setTimeout(() => {
+                    this.targetRefreshTimer = null;
+                    this.refreshTargets();
+                }, 100);
+            });
+            this.targetObserver.observe(document.documentElement || document, { childList: true, subtree: true });
         }
 
         openDatabase() {
@@ -2380,8 +2461,8 @@
                     this.readImage('filters'),
                     this.readImage('tickets')
                 ]);
-                this.images.filters = filters instanceof Blob ? filters : null;
-                this.images.tickets = tickets instanceof Blob ? tickets : null;
+                this.images.filters = this.isStoredImage(filters) ? filters : null;
+                this.images.tickets = this.isStoredImage(tickets) ? tickets : null;
                 this.storageError = null;
                 this.imagesLoaded = true;
                 this.apply();
@@ -2415,6 +2496,8 @@
                 for (const scale of [1, .88, .76, .64]) {
                     canvas.width = Math.max(1, Math.round(bitmap.width * initialScale * scale));
                     canvas.height = Math.max(1, Math.round(bitmap.height * initialScale * scale));
+                    context.imageSmoothingEnabled = true;
+                    context.imageSmoothingQuality = 'high';
                     context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
                     let blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', .84));
                     if (!blob || blob.type !== 'image/webp') {
@@ -2445,6 +2528,8 @@
             } else {
                 this.apply();
             }
+            this.refreshTargets();
+            return this.ready;
         }
 
         setStrength(value) {
@@ -2458,11 +2543,12 @@
             const blob = await this.prepareImage(file);
             await this.writeImage(area, blob);
             this.storageError = null;
-            if (this.objectUrls[area]) URL.revokeObjectURL(this.objectUrls[area]);
+            if (this.objectUrls[area]) this.pageWindow.URL.revokeObjectURL(this.objectUrls[area]);
             this.objectUrls[area] = null;
             this.images[area] = blob;
             GM_setValue(`est_custom_background_${area}_name`, file.name.slice(0, 100));
             this.apply();
+            this.refreshTargets();
             return blob;
         }
 
@@ -2471,10 +2557,11 @@
             await this.deleteImage(area);
             this.storageError = null;
             this.images[area] = null;
-            if (this.objectUrls[area]) URL.revokeObjectURL(this.objectUrls[area]);
+            if (this.objectUrls[area]) this.pageWindow.URL.revokeObjectURL(this.objectUrls[area]);
             this.objectUrls[area] = null;
             GM_deleteValue(`est_custom_background_${area}_name`);
             this.apply();
+            this.refreshTargets();
         }
 
         apply() {
@@ -2488,9 +2575,10 @@
                 root.style.removeProperty('--est-background-image-filters');
                 root.style.removeProperty('--est-background-image-tickets');
                 for (const area of ['filters', 'tickets']) {
-                    if (this.objectUrls[area]) URL.revokeObjectURL(this.objectUrls[area]);
+                    if (this.objectUrls[area]) this.pageWindow.URL.revokeObjectURL(this.objectUrls[area]);
                     this.objectUrls[area] = null;
                 }
+                this.refreshTargets();
                 return;
             }
 
@@ -2502,28 +2590,27 @@
                 if (!this.images[area]) {
                     delete root.dataset[datasetKey];
                     root.style.removeProperty(`--est-background-image-${area}`);
-                    if (this.objectUrls[area]) URL.revokeObjectURL(this.objectUrls[area]);
+                    if (this.objectUrls[area]) this.pageWindow.URL.revokeObjectURL(this.objectUrls[area]);
                     this.objectUrls[area] = null;
                     continue;
                 }
-                if (!this.objectUrls[area]) this.objectUrls[area] = URL.createObjectURL(this.images[area]);
+                if (!this.objectUrls[area]) this.objectUrls[area] = this.pageWindow.URL.createObjectURL(this.images[area]);
                 root.dataset[datasetKey] = 'true';
                 root.style.setProperty(`--est-background-image-${area}`, `url("${this.objectUrls[area]}")`);
             }
+            this.refreshTargets();
         }
 
         bindSettings(page) {
             const toggle = page.querySelector('[data-est-backgrounds]');
-            const options = page.querySelector('[data-est-background-options]');
             const strength = page.querySelector('[data-est-background-strength]');
             const strengthValue = page.querySelector('[data-est-background-strength-value]');
             toggle.checked = this.enabled;
-            options.hidden = !this.enabled;
             strength.value = String(this.strength);
             strengthValue.textContent = `${this.strength}%`;
-            toggle.addEventListener('change', () => {
-                this.setEnabled(toggle.checked);
-                options.hidden = !toggle.checked;
+            toggle.addEventListener('change', async () => {
+                await this.setEnabled(toggle.checked);
+                ['filters', 'tickets'].forEach(refreshStatus);
             });
             strength.addEventListener('input', () => {
                 this.setStrength(strength.value);
@@ -2606,6 +2693,32 @@
             });
         }
 
+        bindModuleDisclosures(page) {
+            page.querySelectorAll('[data-est-module-block]').forEach(block => {
+                const toggle = block.querySelector('.est-settings-toggle');
+                const disclosure = block.querySelector('.est-settings-disclosure');
+                const panel = block.querySelector('.est-settings-module-options');
+                const name = block.querySelector('.est-settings-module-name')?.textContent.trim() || 'модуля';
+                if (!toggle || !disclosure || !panel) return;
+
+                let expanded = false;
+                const sync = () => {
+                    if (!toggle.checked) expanded = false;
+                    panel.hidden = !toggle.checked || !expanded;
+                    disclosure.disabled = !toggle.checked;
+                    disclosure.setAttribute('aria-expanded', String(expanded));
+                    disclosure.setAttribute('aria-label', `${expanded ? 'Свернуть' : 'Развернуть'} настройки «${name}»`);
+                };
+                disclosure.addEventListener('click', () => {
+                    if (!toggle.checked) return;
+                    expanded = !expanded;
+                    sync();
+                });
+                toggle.addEventListener('change', sync);
+                sync();
+            });
+        }
+
         observeMenu() {
             const addLink = () => {
                 const filterLink = document.querySelector('.profile__item[href="/ru/user_setting/search_filter/"]');
@@ -2636,23 +2749,26 @@
                         <h1 id="est-settings-title">Настройки Eddy Support Toolkit</h1>
                     </header>
                     <p class="est-settings-intro">Включай нужные модули. Их настройки сохраняются в Tampermonkey.</p>
-                    <section class="est-settings-modules" aria-label="Модули">
-                        <label class="est-settings-module">
-                            <span class="est-settings-module-name">Хотбар эмодзи</span>
-                            <input class="est-settings-toggle" type="checkbox" role="switch" aria-label="Хотбар эмодзи" data-est-hotbar>
-                        </label>
+                <section class="est-settings-modules" aria-label="Модули">
+                        <div class="est-settings-module-block">
+                            <label class="est-settings-module">
+                                <span class="est-settings-module-name">Хотбар эмодзи</span>
+                                <input class="est-settings-toggle" type="checkbox" role="switch" aria-label="Хотбар эмодзи" data-est-hotbar>
+                            </label>
+                        </div>
                         <div class="est-settings-module-block">
                             <label class="est-settings-module">
                                 <span class="est-settings-module-name">Тёмная тема</span>
                                 <input class="est-settings-toggle" type="checkbox" role="switch" aria-label="Тёмная тема" data-est-dark-theme>
                             </label>
                         </div>
-                        <div class="est-settings-module-block">
-                            <label class="est-settings-module">
+                        <div class="est-settings-module-block" data-est-module-block>
+                            <div class="est-settings-module">
                                 <span class="est-settings-module-name">Кастомные фоны</span>
+                                <button type="button" class="est-settings-disclosure" aria-label="Развернуть настройки модуля «Кастомные фоны»" aria-expanded="false" aria-controls="est-background-options"><span aria-hidden="true">⌄</span></button>
                                 <input class="est-settings-toggle" type="checkbox" role="switch" aria-label="Кастомные фоны" data-est-backgrounds>
-                            </label>
-                            <div class="est-settings-module-options" data-est-background-options hidden>
+                            </div>
+                            <div id="est-background-options" class="est-settings-module-options" data-est-background-options hidden>
                                 <div class="est-settings-background-area">
                                     <div class="est-settings-background-title">Список заявок · один фон для всех фильтров</div>
                                     <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" data-est-background-file="filters" hidden>
@@ -2678,12 +2794,13 @@
                                 <div class="est-settings-background-note">Изображения уменьшаются максимум до 2560 px по длинной стороне и 4 Мп, сжимаются до 2 МБ перед сохранением. Поверх фона остаётся мягкий слой для читаемости.</div>
                             </div>
                         </div>
-                        <div class="est-settings-module-block">
-                            <label class="est-settings-module">
+                        <div class="est-settings-module-block" data-est-module-block>
+                            <div class="est-settings-module">
                                 <span class="est-settings-module-name">Звук уведомлений</span>
+                                <button type="button" class="est-settings-disclosure" aria-label="Развернуть настройки модуля «Звук уведомлений»" aria-expanded="false" aria-controls="est-sound-options"><span aria-hidden="true">⌄</span></button>
                                 <input class="est-settings-toggle" type="checkbox" role="switch" aria-label="Звук уведомлений" data-est-sound>
-                            </label>
-                            <div class="est-settings-module-options" data-est-sound-options hidden>
+                            </div>
+                            <div id="est-sound-options" class="est-settings-module-options" data-est-sound-options hidden>
                                 <label class="est-settings-option-label" for="est-sound-file">Звук уведомлений сайта</label>
                                 <div class="est-settings-audio-actions">
                                     <input type="file" id="est-sound-file" accept="audio/*,.mp3,.wav,.ogg,.m4a" hidden>
@@ -2698,12 +2815,13 @@
                                 <button type="button" class="est-settings-reset" data-est-sound-reset>Вернуть стандартный звук</button>
                             </div>
                         </div>
-                        <div class="est-settings-module-block">
-                            <label class="est-settings-module">
+                        <div class="est-settings-module-block" data-est-module-block>
+                            <div class="est-settings-module">
                                 <span class="est-settings-module-name">Цветовые метки заявок</span>
+                                <button type="button" class="est-settings-disclosure" aria-label="Развернуть настройки модуля «Цветовые метки заявок»" aria-expanded="false" aria-controls="est-ticket-color-options"><span aria-hidden="true">⌄</span></button>
                                 <input class="est-settings-toggle" type="checkbox" role="switch" aria-label="Цветовые метки заявок" data-est-ticket-colors>
-                            </label>
-                            <div class="est-settings-module-options" data-est-ticket-color-options hidden>
+                            </div>
+                            <div id="est-ticket-color-options" class="est-settings-module-options" data-est-ticket-color-options hidden>
                                 <div>Палитра <span class="est-settings-hint">ЛКМ — выбрать · ПКМ — удалить</span></div>
                                 <div class="est-ticket-settings-palette" data-est-ticket-palette></div>
                                 <input class="est-ticket-color-picker" type="color" value="#409eff" data-est-ticket-color-picker>
@@ -2714,7 +2832,7 @@
                             </div>
                         </div>
                     </section>
-                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.9.0</footer>
+                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.9.1</footer>
                 </div>`;
             GM_addStyle(`
                 .est-settings-page { position: fixed; z-index: 2147483000; top: 0; left: 294px; right: 0; bottom: 0; box-sizing: border-box; border-left: 1px solid #e4e7ed; overflow: auto; background: #fff; color: #303133; font: 14px/1.5 'Helvetica Neue',Helvetica,Arial,sans-serif; }
@@ -2724,7 +2842,8 @@
                 .est-settings-back { padding: 5px 9px; border: 1px solid #dcdfe6; border-radius: 4px; background: #fff; color: #606266; cursor: pointer; }
                 .est-settings-intro { display: none; }
                 .est-settings-modules { border: 1px solid #dcdfe6; border-radius: 4px; background: #fff; padding: 0 10px; }
-                .est-settings-module { min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 16px; color: #606266; cursor: pointer; }
+                .est-settings-module { min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #606266; cursor: default; }
+                label.est-settings-module { cursor: pointer; }
                 .est-settings-module-name { flex: 1; }
                 .est-settings-module-block { border-top: 1px solid #e7e8e9; }
                 .est-settings-toggle { appearance: none; position: relative; flex: none; width: 40px; height: 20px; margin: 0; border: 0; border-radius: 10px; background: #dcdfe6; cursor: pointer; transition: background .2s; }
@@ -2732,6 +2851,12 @@
                 .est-settings-toggle:checked { background: #23869b; }
                 .est-settings-toggle:checked::after { transform: translateX(20px); }
                 .est-settings-toggle:focus-visible { outline: 2px solid #23869b; outline-offset: 2px; }
+                .est-settings-disclosure { appearance: none; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 1px solid transparent; border-radius: 4px; background: transparent; color: #909399; cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
+                .est-settings-disclosure span { display: block; font-size: 19px; line-height: 1; transition: transform .18s ease; }
+                .est-settings-disclosure[aria-expanded="true"] span { transform: rotate(180deg); }
+                .est-settings-disclosure:hover:not(:disabled) { border-color: #dcdfe6; background: #f5f7fa; color: #23869b; }
+                .est-settings-disclosure:disabled { opacity: .35; cursor: default; }
+                .est-settings-disclosure:focus-visible { outline: 2px solid #23869b; outline-offset: 1px; }
                 .est-settings-module-options { padding: 0 0 14px; color: #606266; font-size: 13px; }
                 .est-settings-module-options[hidden] { display: none; }
                 .est-settings-option-label { display: block; margin: 0 0 6px; }
@@ -2766,15 +2891,13 @@
             });
             this.customBackgrounds.bindSettings(page);
             const soundToggle = page.querySelector('[data-est-sound]');
-            const soundOptions = page.querySelector('[data-est-sound-options]');
             soundToggle.checked = this.sound.moduleEnabled;
-            soundOptions.hidden = !soundToggle.checked;
             soundToggle.addEventListener('change', () => {
                 this.sound.setModuleEnabled(soundToggle.checked);
-                soundOptions.hidden = !soundToggle.checked;
             });
             this.sound.bindSettings(page);
             this.ticketColors.bindSettings(page);
+            this.bindModuleDisclosures(page);
             document.body.append(page);
             this.page = page;
         }
