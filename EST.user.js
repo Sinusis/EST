@@ -140,10 +140,14 @@
         }
 
         observeDOM() {
-            this.domObserver ||= new MutationObserver(() => {
+            this.domObserver ||= new MutationObserver(records => {
                 if (this.enabled) {
                     if (!this.panel?.isConnected || !this.editor?.isConnected) this.tryMount();
-                } else {
+                } else if (records.some(record => [...record.addedNodes].some(node =>
+                    node.nodeType === Node.ELEMENT_NODE && (
+                        node.matches('.ticket-editor__plugin_emoji') || node.querySelector('.ticket-editor__plugin_emoji')
+                    )
+                ))) {
                     this.removeNativeEmojiPlugin();
                 }
             });
@@ -345,8 +349,9 @@
                 if (!this.buffer) {
                     const encoded = this.sound.slice(this.sound.indexOf(',') + 1);
                     const binary = atob(encoded);
-                    const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
-                    this.buffer = await this.context.decodeAudioData(bytes.buffer.slice(0));
+                    const bytes = new Uint8Array(binary.length);
+                    for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
+                    this.buffer = await this.context.decodeAudioData(bytes.buffer);
                 }
                 const source = this.context.createBufferSource();
                 const gain = this.context.createGain();
@@ -372,6 +377,7 @@
             this.colors = GM_getValue('est_ticket_colors_palette', ['#f56c6c', '#e6a23c', '#67c23a', '#409eff', '#9b59b6']);
             this.assignments = GM_getValue('est_ticket_colors_assignments', {});
             this.brightness = Math.max(5, Math.min(60, Number(GM_getValue('est_ticket_colors_brightness', 22)) || 22));
+            this.renderScheduled = false;
             this.installStyles();
             this.observe();
         }
@@ -392,13 +398,22 @@
         }
 
         observe() {
-            this.observer = new MutationObserver(() => this.renderRows());
+            this.observer = new MutationObserver(() => this.scheduleRenderRows());
             this.observer.observe(document.body, { childList: true, subtree: true });
-            window.addEventListener('resize', () => this.renderRows(), { passive: true });
+            window.addEventListener('resize', () => this.scheduleRenderRows(), { passive: true });
             document.addEventListener('click', event => {
                 if (!event.target.closest('.est-ticket-color-popup,.est-ticket-color-trigger')) this.closePopup();
             });
             this.renderRows();
+        }
+
+        scheduleRenderRows() {
+            if (this.renderScheduled) return;
+            this.renderScheduled = true;
+            window.requestAnimationFrame(() => {
+                this.renderScheduled = false;
+                this.renderRows();
+            });
         }
 
         setEnabled(enabled) {
@@ -495,13 +510,25 @@
             const rgb = this.hexToRgb(color);
             if (!rgb) return;
             const rowRect = row.getBoundingClientRect();
-            row.style.setProperty('--est-ticket-mark-width', `${rowRect.width}px`);
-            for (const cell of row.children) {
-                cell.style.setProperty('--est-ticket-mark-offset', `${rowRect.left - cell.getBoundingClientRect().left}px`);
+            const cellOffsets = Array.from(row.children, cell => [
+                cell,
+                `${rowRect.left - cell.getBoundingClientRect().left}px`
+            ]);
+            const markWidth = `${rowRect.width}px`;
+            if (row.style.getPropertyValue('--est-ticket-mark-width') !== markWidth) {
+                row.style.setProperty('--est-ticket-mark-width', markWidth);
+            }
+            for (const [cell, offset] of cellOffsets) {
+                if (cell.style.getPropertyValue('--est-ticket-mark-offset') !== offset) {
+                    cell.style.setProperty('--est-ticket-mark-offset', offset);
+                }
             }
             const alpha = this.brightness / 100;
-            row.classList.add('est-ticket-color-marked');
-            row.style.setProperty('--est-ticket-mark-gradient', `rgba(${rgb.r},${rgb.g},${rgb.b},${alpha}) 0%, var(--est-ticket-mark-fade, #fff) 100%`);
+            if (!row.classList.contains('est-ticket-color-marked')) row.classList.add('est-ticket-color-marked');
+            const gradient = `rgba(${rgb.r},${rgb.g},${rgb.b},${alpha}) 0%, var(--est-ticket-mark-fade, #fff) 100%`;
+            if (row.style.getPropertyValue('--est-ticket-mark-gradient') !== gradient) {
+                row.style.setProperty('--est-ticket-mark-gradient', gradient);
+            }
         }
 
         openPopup(button, row, id) {
@@ -2147,9 +2174,10 @@
         updatePageScope() {
             const root = document.documentElement;
             if (!root) return;
-            if (/(?:^|\/)(?:search_filter|filter|filters)(?:\/|$)/i.test(location.pathname)) {
+            const isFilterPage = /(?:^|\/)(?:search_filter|filter|filters)(?:\/|$)/i.test(location.pathname);
+            if (isFilterPage && root.dataset.estFilterPage !== 'true') {
                 root.dataset.estFilterPage = 'true';
-            } else {
+            } else if (!isFilterPage && root.dataset.estFilterPage) {
                 delete root.dataset.estFilterPage;
             }
         }
@@ -2166,7 +2194,7 @@
                         style.id = 'est-dark-theme-shadow-styles';
                         shadowRoot.prepend(style);
                     }
-                    style.textContent = this.assistantShadowStyles;
+                    if (style.textContent !== this.assistantShadowStyles) style.textContent = this.assistantShadowStyles;
                     host.dataset.estTheme = 'dark';
                 } else {
                     style?.remove();
@@ -2193,8 +2221,8 @@
             this.applyToAssistantShadowRoots(document);
             const pendingFrames = [...document.querySelectorAll('iframe')];
             const visitedFrames = new WeakSet();
-            while (pendingFrames.length) {
-                const frame = pendingFrames.shift();
+            for (let frameIndex = 0; frameIndex < pendingFrames.length; frameIndex++) {
+                const frame = pendingFrames[frameIndex];
                 if (visitedFrames.has(frame)) continue;
                 visitedFrames.add(frame);
                 if (!this.frameListeners.has(frame)) {
@@ -2604,17 +2632,23 @@
             GM_setValue('est_module_custom_backgrounds_enabled', this.enabled);
             if (this.enabled && !this.imagesLoaded) {
                 this.ready = this.loadSavedImages();
+                this.refreshTargets();
             } else {
                 this.apply();
             }
-            this.refreshTargets();
             return this.ready;
         }
 
         setStrength(value) {
             this.strength = Math.min(100, Math.max(30, Number(value) || 65));
             GM_setValue('est_custom_background_strength', this.strength);
-            this.apply();
+            if (this.enabled) {
+                const root = document.documentElement;
+                const opacity = String(this.strength / 100);
+                if (root && root.style.getPropertyValue('--est-background-element-opacity') !== opacity) {
+                    root.style.setProperty('--est-background-element-opacity', opacity);
+                }
+            }
         }
 
         async setImage(area, file) {
@@ -2627,7 +2661,6 @@
             this.images[area] = blob;
             GM_setValue(`est_custom_background_${area}_name`, file.name.slice(0, 100));
             this.apply();
-            this.refreshTargets();
             return blob;
         }
 
@@ -2640,7 +2673,6 @@
             this.dataUrlPromises[area] = null;
             GM_deleteValue(`est_custom_background_${area}_name`);
             this.apply();
-            this.refreshTargets();
         }
 
         apply() {
@@ -2666,7 +2698,9 @@
                 }
                 root.dataset[datasetKey] = 'true';
                 if (this.imageDataUrls[area]) {
-                    root.style.setProperty(`--est-background-image-${area}`, `url("${this.imageDataUrls[area]}")`);
+                    const property = `--est-background-image-${area}`;
+                    const image = `url("${this.imageDataUrls[area]}")`;
+                    if (root.style.getPropertyValue(property) !== image) root.style.setProperty(property, image);
                 } else {
                     root.style.removeProperty(`--est-background-image-${area}`);
                     this.ensureDataUrl(area, this.images[area]);
@@ -2805,8 +2839,78 @@
                 link.innerHTML = '<span data-v-79065189="" class="profile__name">Eddy Support Toolkit</span>';
                 filterLink.after(link);
             };
-            new MutationObserver(addLink).observe(document.body, { childList: true, subtree: true });
-            addLink();
+            GM_addStyle(`
+                .menu button.menu__item.est-theme-toggle {
+                    appearance: none;
+                    box-sizing: border-box;
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 3px;
+                    width: 100%;
+                    min-height: 52px;
+                    margin: 0;
+                    padding: 5px 2px;
+                    border: 0;
+                    background: transparent;
+                    color: inherit;
+                    font: inherit;
+                    text-align: center;
+                    cursor: pointer;
+                }
+                .menu button.menu__item.est-theme-toggle .est-theme-toggle__icon {
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    width: 22px;
+                    height: 22px;
+                }
+                .menu button.menu__item.est-theme-toggle svg { display: block; width: 21px; height: 21px; }
+                .menu button.menu__item.est-theme-toggle:focus-visible { outline: 2px solid #23869b; outline-offset: -2px; }
+            `);
+
+            const addThemeToggle = () => {
+                const bottom = document.querySelector('.menu__items_bottom');
+                const notifications = bottom?.querySelector('.menu__item_notifications');
+                if (!bottom || !notifications) return;
+
+                let button = bottom.querySelector('[data-est-theme-toggle]');
+                if (!button) {
+                    button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'menu__item est-theme-toggle';
+                    button.dataset.estThemeToggle = '';
+                    button.innerHTML = '<span class="menu__item-icon est-theme-toggle__icon" aria-hidden="true"></span><span class="menu__item-name">Тема</span>';
+                    button.addEventListener('click', () => this.darkTheme.setEnabled(!this.darkTheme.enabled));
+                }
+                if (button.nextElementSibling !== notifications) notifications.before(button);
+                this.syncMenuThemeToggle(button);
+            };
+
+            const mountMenuControls = () => {
+                addLink();
+                addThemeToggle();
+            };
+            new MutationObserver(mountMenuControls).observe(document.body, { childList: true, subtree: true });
+            document.addEventListener('est-theme-change', () => this.syncMenuThemeToggle());
+            mountMenuControls();
+        }
+
+        syncMenuThemeToggle(button = document.querySelector('.menu__items_bottom [data-est-theme-toggle]')) {
+            if (!button) return;
+            const dark = this.darkTheme.enabled;
+            const action = dark ? 'Включить светлую тему' : 'Включить тёмную тему';
+            button.setAttribute('aria-label', action);
+            button.setAttribute('aria-pressed', String(dark));
+            button.title = action;
+
+            const icon = button.querySelector('.est-theme-toggle__icon');
+            if (!icon) return;
+            const markup = dark
+                ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path></svg>'
+                : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.2 15.1A8.5 8.5 0 0 1 8.9 3.8 8.7 8.7 0 1 0 20.2 15.1Z"></path></svg>';
+            if (icon.innerHTML !== markup) icon.innerHTML = markup;
         }
 
         open() {
