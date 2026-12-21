@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.9.1
+// @version      1.9.2
 // @author       https://t.me/LasqaMortale
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
@@ -2255,7 +2255,8 @@
             this.enabled = GM_getValue('est_module_custom_backgrounds_enabled', false) === true;
             this.strength = Math.min(35, Math.max(5, Number(GM_getValue('est_custom_background_strength', 18)) || 18));
             this.images = { filters: null, tickets: null };
-            this.objectUrls = { filters: null, tickets: null };
+            this.imageDataUrls = { filters: null, tickets: null };
+            this.dataUrlPromises = { filters: null, tickets: null };
             this.targets = { filters: null, tickets: null };
             this.pageWindow = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
             this.targetObserver = null;
@@ -2337,6 +2338,36 @@
         isStoredImage(value) {
             return value != null && Object.prototype.toString.call(value) === '[object Blob]' &&
                 typeof value.size === 'number' && typeof value.slice === 'function';
+        }
+
+        ensureDataUrl(area, blob) {
+            if (!blob || this.imageDataUrls[area] || this.dataUrlPromises[area]) return;
+
+            const reader = new FileReader();
+            const pending = new Promise((resolve, reject) => {
+                reader.onload = () => typeof reader.result === 'string'
+                    ? resolve(reader.result)
+                    : reject(new Error('Не удалось подготовить фон'));
+                reader.onerror = () => reject(reader.error || new Error('Не удалось прочитать изображение'));
+                reader.onabort = () => reject(new Error('Чтение изображения отменено'));
+                reader.readAsDataURL(blob);
+            });
+            this.dataUrlPromises[area] = pending;
+
+            pending.then(dataUrl => {
+                if (this.images[area] !== blob) return;
+                this.imageDataUrls[area] = dataUrl;
+                if (this.enabled) {
+                    document.documentElement?.style.setProperty(
+                        `--est-background-image-${area}`,
+                        `url("${dataUrl}")`
+                    );
+                }
+            }).catch(error => {
+                console.warn(`[EST] Custom ${area} background could not be prepared:`, error);
+            }).finally(() => {
+                if (this.dataUrlPromises[area] === pending) this.dataUrlPromises[area] = null;
+            });
         }
 
         findFiltersTarget() {
@@ -2543,8 +2574,8 @@
             const blob = await this.prepareImage(file);
             await this.writeImage(area, blob);
             this.storageError = null;
-            if (this.objectUrls[area]) this.pageWindow.URL.revokeObjectURL(this.objectUrls[area]);
-            this.objectUrls[area] = null;
+            this.imageDataUrls[area] = null;
+            this.dataUrlPromises[area] = null;
             this.images[area] = blob;
             GM_setValue(`est_custom_background_${area}_name`, file.name.slice(0, 100));
             this.apply();
@@ -2557,8 +2588,8 @@
             await this.deleteImage(area);
             this.storageError = null;
             this.images[area] = null;
-            if (this.objectUrls[area]) this.pageWindow.URL.revokeObjectURL(this.objectUrls[area]);
-            this.objectUrls[area] = null;
+            this.imageDataUrls[area] = null;
+            this.dataUrlPromises[area] = null;
             GM_deleteValue(`est_custom_background_${area}_name`);
             this.apply();
             this.refreshTargets();
@@ -2574,10 +2605,6 @@
                 root.style.removeProperty('--est-background-overlay-dark');
                 root.style.removeProperty('--est-background-image-filters');
                 root.style.removeProperty('--est-background-image-tickets');
-                for (const area of ['filters', 'tickets']) {
-                    if (this.objectUrls[area]) this.pageWindow.URL.revokeObjectURL(this.objectUrls[area]);
-                    this.objectUrls[area] = null;
-                }
                 this.refreshTargets();
                 return;
             }
@@ -2590,13 +2617,15 @@
                 if (!this.images[area]) {
                     delete root.dataset[datasetKey];
                     root.style.removeProperty(`--est-background-image-${area}`);
-                    if (this.objectUrls[area]) this.pageWindow.URL.revokeObjectURL(this.objectUrls[area]);
-                    this.objectUrls[area] = null;
                     continue;
                 }
-                if (!this.objectUrls[area]) this.objectUrls[area] = this.pageWindow.URL.createObjectURL(this.images[area]);
                 root.dataset[datasetKey] = 'true';
-                root.style.setProperty(`--est-background-image-${area}`, `url("${this.objectUrls[area]}")`);
+                if (this.imageDataUrls[area]) {
+                    root.style.setProperty(`--est-background-image-${area}`, `url("${this.imageDataUrls[area]}")`);
+                } else {
+                    root.style.removeProperty(`--est-background-image-${area}`);
+                    this.ensureDataUrl(area, this.images[area]);
+                }
             }
             this.refreshTargets();
         }
@@ -2832,7 +2861,7 @@
                             </div>
                         </div>
                     </section>
-                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.9.1</footer>
+                    <footer class="est-settings-footer">Eddy Support Toolkit · v1.9.2</footer>
                 </div>`;
             GM_addStyle(`
                 .est-settings-page { position: fixed; z-index: 2147483000; top: 0; left: 294px; right: 0; bottom: 0; box-sizing: border-box; border-left: 1px solid #e4e7ed; overflow: auto; background: #fff; color: #303133; font: 14px/1.5 'Helvetica Neue',Helvetica,Arial,sans-serif; }
