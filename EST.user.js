@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.9.5.3
+// @version      1.9.5.4
 // @author       https://t.me/LasqaMortale
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
@@ -2187,6 +2187,60 @@
                     background-color: var(--est-theme-raised) !important;
                     border-color: var(--est-theme-border-strong) !important;
                     color: var(--est-theme-text-secondary) !important;
+                }
+
+                html[data-est-theme="dark"] .plugin-pin-messages,
+                html[data-est-theme="dark"] .plugin-pin-messages__container {
+                    color: var(--est-theme-text) !important;
+                    background: var(--est-theme-surface) !important;
+                    border-color: var(--est-theme-border) !important;
+                }
+                html[data-est-theme="dark"] .plugin-pin-messages__heading {
+                    color: var(--est-theme-text) !important;
+                    background: var(--est-theme-raised) !important;
+                    border-color: var(--est-theme-border) !important;
+                }
+                html[data-est-theme="dark"] .plugin-pin-messages__heading-title {
+                    color: var(--est-theme-text-secondary) !important;
+                }
+                html[data-est-theme="dark"] .plugin-pin-messages__heading-actions,
+                html[data-est-theme="dark"] .plugin-pin-messages__list {
+                    background: var(--est-theme-surface) !important;
+                    border-color: var(--est-theme-border) !important;
+                }
+                html[data-est-theme="dark"] .plugin-pin-messages__btn {
+                    color: var(--est-theme-text-secondary) !important;
+                    background: var(--est-theme-raised) !important;
+                    border: 1px solid var(--est-theme-border-strong) !important;
+                    box-shadow: none !important;
+                }
+                html[data-est-theme="dark"] .plugin-pin-messages__btn:not(:disabled):hover {
+                    color: var(--est-theme-text) !important;
+                    background: var(--est-theme-hover) !important;
+                    border-color: var(--est-theme-link) !important;
+                }
+                html[data-est-theme="dark"] .plugin-pin-messages__btn:disabled {
+                    color: var(--est-theme-text-muted) !important;
+                    background: var(--est-theme-surface) !important;
+                    border-color: var(--est-theme-border) !important;
+                    opacity: .7 !important;
+                }
+                html[data-est-theme="dark"] .plugin-pin-messages__message {
+                    color: var(--est-theme-text) !important;
+                    background: var(--est-theme-surface) !important;
+                    border-color: var(--est-theme-border) !important;
+                }
+                html[data-est-theme="dark"] .plugin-pin-messages__message-meta,
+                html[data-est-theme="dark"] .plugin-pin-messages__message-meta a {
+                    color: var(--est-theme-link) !important;
+                }
+                html[data-est-theme="dark"] .plugin-pin-messages__message-text {
+                    color: var(--est-theme-text) !important;
+                    background: #263d49 !important;
+                    border-color: #3c5664 !important;
+                }
+                html[data-est-theme="dark"] .plugin-pin-messages__message-preview {
+                    color: var(--est-theme-text) !important;
                 }
 
                 html[data-est-theme="dark"] .ck,
