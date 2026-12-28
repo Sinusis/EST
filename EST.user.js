@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.9.5.2
+// @version      1.9.5.3
 // @author       https://t.me/LasqaMortale
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
@@ -950,6 +950,9 @@
                 html[data-est-theme="dark"] #login-app,
                 html[data-est-theme="dark"] #login-app .login {
                     color: #e7edf4 !important;
+                    background: var(--est-theme-page, #121820) !important;
+                    background-image: none !important;
+                    filter: none !important;
                 }
                 html[data-est-theme="dark"] #login-app .login-form {
                     background: #19222d !important;
