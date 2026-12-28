@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.9.5.4
+// @version      1.9.5.5
 // @author       https://t.me/LasqaMortale
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
@@ -2164,9 +2164,16 @@
                     color: var(--est-theme-text) !important;
                 }
                 html[data-est-theme="dark"] #ticket-app .ticket-conversation__message-text_comment {
-                    background-color: #263d49 !important;
-                    border: 1px solid #3c5664 !important;
-                    color: #e7edf4 !important;
+                    background-color: #2b4654 !important;
+                    border: 1px solid #476678 !important;
+                    color: #f0f5f8 !important;
+                    opacity: 1 !important;
+                }
+                html[data-est-theme="dark"] #ticket-app .ticket-conversation__message_comment,
+                html[data-est-theme="dark"] #ticket-app .ticket-conversation__message-meta_comment,
+                html[data-est-theme="dark"] #ticket-app .ticket-conversation__message-text_system {
+                    color: #f0f5f8 !important;
+                    opacity: 1 !important;
                 }
                 html[data-est-theme="dark"] #ticket-app .ticket-conversation__message-text_comment a,
                 html[data-est-theme="dark"] #ticket-app .ticket-conversation__message-text_comment a strong {
