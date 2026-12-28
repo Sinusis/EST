@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.9.5.9
+// @version      1.9.5.10
 // @author       https://t.me/LasqaMortale
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
@@ -441,10 +441,16 @@
                 .est-ticket-color-trigger::before { content: ''; display: block; width: 8px; height: 8px; box-sizing: border-box; border: 1px solid #aeb4bc; border-radius: 50%; background: var(--est-mark-color, transparent); }
                 .est-ticket-color-trigger:hover { border-color: #23869b !important; box-shadow: 0 0 0 2px #23869b22 !important; }
                 .est-ticket-color-trigger[hidden] { display: none !important; }
-                .est-ticket-color-sidebar-trigger { display: flex !important; align-items: center !important; justify-content: center !important; width: 100% !important; min-height: 28px !important; margin: 4px 0 0 !important; padding: 4px 8px !important; box-sizing: border-box !important; }
-                .est-ticket-color-sidebar-trigger::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 7px; border: 1px solid #aeb4bc; border-radius: 50%; background: var(--est-mark-color, transparent); }
-                .est-ticket-color-sidebar-trigger.est-ticket-color-sidebar-marked { background-image: linear-gradient(90deg, var(--est-ticket-sidebar-gradient) 0%, transparent 100%) !important; color: var(--est-ticket-sidebar-text) !important; }
-                .est-ticket-color-sidebar-trigger.est-ticket-color-sidebar-marked > span { color: inherit !important; }
+                .est-ticket-color-chip-host { display: flex !important; align-items: center !important; gap: 6px !important; width: 100% !important; }
+                .est-ticket-color-chip-host > .ticket-plugins__button { flex: 1 1 auto !important; min-width: 0 !important; margin-bottom: 0 !important; }
+                .est-ticket-color-sidebar-trigger { appearance: none !important; display: inline-flex !important; flex: 0 0 24px !important; align-items: center !important; justify-content: center !important; width: 24px !important; min-width: 24px !important; height: 24px !important; min-height: 24px !important; margin: 0 !important; padding: 0 !important; box-sizing: border-box !important; border: 1px solid transparent !important; border-radius: 6px !important; background: transparent !important; color: inherit !important; cursor: pointer !important; box-shadow: none !important; }
+                .est-ticket-color-sidebar-trigger::before { content: ''; display: block; width: 9px; height: 9px; border: 1px solid #aeb4bc; border-radius: 50%; background: var(--est-mark-color, transparent); opacity: .7; transition: opacity .15s ease, transform .15s ease; }
+                .est-ticket-color-sidebar-trigger:hover,
+                .est-ticket-color-sidebar-trigger:focus-visible { border-color: #23869b !important; background: rgba(35,134,155,.12) !important; outline: none !important; }
+                .est-ticket-color-sidebar-trigger:hover::before,
+                .est-ticket-color-sidebar-trigger:focus-visible::before { opacity: 1; transform: scale(1.12); }
+                .est-ticket-color-sidebar-trigger.est-ticket-color-sidebar-marked { background-image: linear-gradient(135deg, var(--est-ticket-sidebar-gradient) 0%, transparent 82%) !important; }
+                #ticket-app .ticket-modules.est-ticket-color-module-marked { background-image: linear-gradient(135deg, var(--est-ticket-module-gradient) 0%, transparent 72%) !important; }
                 .est-ticket-color-sidebar-trigger[hidden] { display: none !important; }
                 .est-ticket-color-tab-trigger { appearance: none !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 17px !important; min-width: 17px !important; height: 17px !important; margin: 0 2px !important; padding: 0 !important; border: 1px solid #c0c4cc !important; border-radius: 4px !important; background: #fff !important; cursor: pointer !important; vertical-align: middle !important; }
                 .est-ticket-color-tab-trigger::before { content: ''; display: block; width: 8px; height: 8px; border: 1px solid #aeb4bc; border-radius: 50%; background: var(--est-mark-color, transparent); }
@@ -557,39 +563,47 @@
         }
 
         renderTicketSidebar() {
-            const audit = document.querySelector('#ticket-app .ticket-audit');
             const id = this.getCurrentTicketId();
+            const modules = Array.from(document.querySelectorAll('#ticket-app .ticket-modules'))
+                .find(element => element.querySelector('.ticket-plugins'));
+            const doksButton = modules?.querySelector('button[data-doks-launcher], .ticket-plugins__button[title="Докс"]');
+            const doksWrap = doksButton?.closest('.ticket-plugins__button-wrap');
             let button = document.querySelector('#ticket-app .est-ticket-color-sidebar-trigger');
-            if (!audit || !id || !this.enabled) {
+            if (!modules || !doksButton || !doksWrap || !id || !this.enabled) {
                 button?.remove();
+                modules?.classList.remove('est-ticket-color-module-marked');
+                modules?.style.removeProperty('--est-ticket-module-gradient');
+                doksWrap?.classList.remove('est-ticket-color-chip-host');
                 return;
             }
             if (!button) {
                 button = document.createElement('button');
                 button.type = 'button';
                 button.className = 'el-button el-button--default el-button--mini est-ticket-color-sidebar-trigger';
-                button.title = 'Цветовая метка заявки';
-                button.setAttribute('aria-label', 'Цветовая метка заявки');
-                button.innerHTML = '<span>Цвет заявки</span>';
+                button.title = 'Цвет';
+                button.setAttribute('aria-label', 'Выбрать цвет заявки');
             }
             button.onclick = event => {
                 event.preventDefault();
                 event.stopPropagation();
                 this.openPopup(button, null, id);
             };
-            if (audit.nextElementSibling !== button) audit.insertAdjacentElement('afterend', button);
+            doksWrap.classList.add('est-ticket-color-chip-host');
+            if (button.parentElement !== doksWrap) doksWrap.append(button);
             const markColor = this.enabled ? this.assignments[id] : null;
             const rgb = markColor && this.hexToRgb(markColor);
             if (rgb) {
                 button.classList.add('est-ticket-color-sidebar-marked');
                 button.style.setProperty('--est-mark-color', markColor);
-                button.style.setProperty('--est-ticket-sidebar-gradient', `rgba(${rgb.r},${rgb.g},${rgb.b},.38)`);
-                button.style.setProperty('--est-ticket-sidebar-text', this.getReadableTextColor(rgb, .38));
+                button.style.setProperty('--est-ticket-sidebar-gradient', `rgba(${rgb.r},${rgb.g},${rgb.b},.18)`);
+                modules.classList.add('est-ticket-color-module-marked');
+                modules.style.setProperty('--est-ticket-module-gradient', `rgba(${rgb.r},${rgb.g},${rgb.b},.16)`);
             } else {
                 button.classList.remove('est-ticket-color-sidebar-marked');
                 button.style.removeProperty('--est-mark-color');
                 button.style.removeProperty('--est-ticket-sidebar-gradient');
-                button.style.removeProperty('--est-ticket-sidebar-text');
+                modules.classList.remove('est-ticket-color-module-marked');
+                modules.style.removeProperty('--est-ticket-module-gradient');
             }
         }
 
@@ -2490,12 +2504,14 @@
                 html[data-est-theme="dark"] .est-settings-toggle::after { background: #f1f5f9 !important; }
                 html[data-est-theme="dark"] .est-ticket-color-trigger,
                 html[data-est-theme="dark"] .est-ticket-color-tab-trigger,
-                html[data-est-theme="dark"] .est-ticket-color-sidebar-trigger,
                 html[data-est-theme="dark"] .est-ticket-color-popup {
                     background-color: var(--est-theme-raised) !important;
                     border-color: var(--est-theme-border-strong) !important;
                     color: var(--est-theme-text) !important;
                 }
+                html[data-est-theme="dark"] .est-ticket-color-sidebar-trigger { background-color: transparent !important; border-color: transparent !important; color: var(--est-theme-text-secondary) !important; }
+                html[data-est-theme="dark"] .est-ticket-color-sidebar-trigger:hover,
+                html[data-est-theme="dark"] .est-ticket-color-sidebar-trigger:focus-visible { background-color: rgba(117,196,244,.12) !important; border-color: var(--est-theme-link) !important; color: var(--est-theme-text) !important; }
                 html[data-est-theme="dark"] .est-ticket-color-popup { box-shadow: 0 8px 24px rgba(0,0,0,.38) !important; }
                 html[data-est-theme="dark"] .est-ticket-color-swatch { box-shadow: 0 0 0 2px var(--est-theme-raised) !important; outline-color: var(--est-theme-border-strong) !important; }
                 html[data-est-theme="dark"] .est-ticket-color-clear { background: var(--est-theme-surface) !important; color: var(--est-theme-text-secondary) !important; border-color: var(--est-theme-border-strong) !important; }
