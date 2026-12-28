@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.9.5.14
+// @version      1.9.5.15
 // @author       https://t.me/LasqaMortale
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
@@ -2655,7 +2655,7 @@
     class CustomBackgroundsModule {
         constructor() {
             this.enabled = GM_getValue('est_module_custom_backgrounds_enabled', false) === true;
-            this.strength = Math.min(100, Math.max(30, Number(GM_getValue('est_custom_background_strength', 65)) || 65));
+            this.strength = 100;
             this.images = { filters: null, tickets: null };
             this.imageDataUrls = { filters: null, tickets: null };
             this.dataUrlPromises = { filters: null, tickets: null };
@@ -2701,42 +2701,42 @@
                     background-color: transparent !important;
                 }
                 html[data-est-background-filters="true"]:not([data-est-theme="dark"]) [data-est-custom-background-target="filters"] .el-table__body tr {
-                    background-color: rgba(255,255,255,var(--est-background-element-opacity, .65)) !important;
+                    background-color: #ffffff !important;
                 }
                 html[data-est-background-filters="true"]:not([data-est-theme="dark"]) [data-est-custom-background-target="filters"] .el-table__body tr.el-table__row--striped {
-                    background-color: rgba(245,248,251,var(--est-background-element-opacity, .65)) !important;
+                    background-color: #f5f8fb !important;
                 }
                 html[data-est-background-filters="true"]:not([data-est-theme="dark"]) [data-est-custom-background-target="filters"] .el-table__body tr > td.el-table__cell,
                 html[data-est-background-filters="true"]:not([data-est-theme="dark"]) [data-est-custom-background-target="filters"] .el-table__body tr:hover > td.el-table__cell,
                 html[data-est-background-filters="true"]:not([data-est-theme="dark"]) [data-est-custom-background-target="filters"] .el-table__body tr.hover-row > td.el-table__cell,
                 html[data-est-background-filters="true"]:not([data-est-theme="dark"]) [data-est-custom-background-target="filters"] .el-table__body tr.hover-row:hover > td.el-table__cell,
                 html[data-est-background-filters="true"]:not([data-est-theme="dark"]) [data-est-custom-background-target="filters"] .el-table__body tr.current-row > td.el-table__cell {
-                    background-color: rgba(255,255,255,var(--est-background-element-opacity, .65)) !important;
+                    background-color: #ffffff !important;
                 }
                 html[data-est-background-filters="true"]:not([data-est-theme="dark"]) [data-est-custom-background-target="filters"] .el-table__body tr.el-table__row--striped > td.el-table__cell,
                 html[data-est-background-filters="true"]:not([data-est-theme="dark"]) [data-est-custom-background-target="filters"] .el-table__body tr.el-table__row--striped:hover > td.el-table__cell,
                 html[data-est-background-filters="true"]:not([data-est-theme="dark"]) [data-est-custom-background-target="filters"] .el-table__body tr.el-table__row--striped.hover-row > td.el-table__cell,
                 html[data-est-background-filters="true"]:not([data-est-theme="dark"]) [data-est-custom-background-target="filters"] .el-table__body tr.el-table__row--striped.hover-row:hover > td.el-table__cell {
-                    background-color: rgba(245,248,251,var(--est-background-element-opacity, .65)) !important;
+                    background-color: #f5f8fb !important;
                 }
                 html[data-est-background-filters="true"][data-est-theme="dark"] [data-est-custom-background-target="filters"] .el-table__body tr {
-                    background-color: rgba(25,34,45,var(--est-background-element-opacity, .65)) !important;
+                    background-color: #19222d !important;
                 }
                 html[data-est-background-filters="true"][data-est-theme="dark"] [data-est-custom-background-target="filters"] .el-table__body tr.el-table__row--striped {
-                    background-color: rgba(30,40,52,var(--est-background-element-opacity, .65)) !important;
+                    background-color: #1e2834 !important;
                 }
                 html[data-est-background-filters="true"][data-est-theme="dark"] [data-est-custom-background-target="filters"] .el-table__body tr > td.el-table__cell,
                 html[data-est-background-filters="true"][data-est-theme="dark"] [data-est-custom-background-target="filters"] .el-table__body tr:hover > td.el-table__cell,
                 html[data-est-background-filters="true"][data-est-theme="dark"] [data-est-custom-background-target="filters"] .el-table__body tr.hover-row > td.el-table__cell,
                 html[data-est-background-filters="true"][data-est-theme="dark"] [data-est-custom-background-target="filters"] .el-table__body tr.hover-row:hover > td.el-table__cell,
                 html[data-est-background-filters="true"][data-est-theme="dark"] [data-est-custom-background-target="filters"] .el-table__body tr.current-row > td.el-table__cell {
-                    background-color: rgba(25,34,45,var(--est-background-element-opacity, .65)) !important;
+                    background-color: #19222d !important;
                 }
                 html[data-est-background-filters="true"][data-est-theme="dark"] [data-est-custom-background-target="filters"] .el-table__body tr.el-table__row--striped > td.el-table__cell,
                 html[data-est-background-filters="true"][data-est-theme="dark"] [data-est-custom-background-target="filters"] .el-table__body tr.el-table__row--striped:hover > td.el-table__cell,
                 html[data-est-background-filters="true"][data-est-theme="dark"] [data-est-custom-background-target="filters"] .el-table__body tr.el-table__row--striped.hover-row > td.el-table__cell,
                 html[data-est-background-filters="true"][data-est-theme="dark"] [data-est-custom-background-target="filters"] .el-table__body tr.el-table__row--striped.hover-row:hover > td.el-table__cell {
-                    background-color: rgba(30,40,52,var(--est-background-element-opacity, .65)) !important;
+                    background-color: #1e2834 !important;
                 }
                 html[data-est-background-ticket="true"]:not([data-est-theme="dark"]) [data-est-custom-background-target="tickets"] {
                     background-color: transparent !important;
@@ -2755,22 +2755,22 @@
                     background-attachment: scroll !important;
                 }
                 html[data-est-background-ticket="true"]:not([data-est-theme="dark"]) #ticket-app .ticket-conversation__message-text_user {
-                    background-color: rgba(255,255,255,var(--est-background-element-opacity, .65)) !important;
+                    background-color: #ffffff !important;
                 }
                 html[data-est-background-ticket="true"]:not([data-est-theme="dark"]) #ticket-app .ticket-conversation__message-text_staff {
-                    background-color: rgba(235,247,250,var(--est-background-element-opacity, .65)) !important;
+                    background-color: #ebf7fa !important;
                 }
                 html[data-est-background-ticket="true"]:not([data-est-theme="dark"]) #ticket-app .ticket-conversation__message-text_comment {
-                    background-color: rgba(238,245,249,var(--est-background-element-opacity, .65)) !important;
+                    background-color: #eef5f9 !important;
                 }
                 html[data-est-background-ticket="true"][data-est-theme="dark"] #ticket-app .ticket-conversation__message-text_user {
-                    background-color: rgba(41,53,67,var(--est-background-element-opacity, .65)) !important;
+                    background-color: #293543 !important;
                 }
                 html[data-est-background-ticket="true"][data-est-theme="dark"] #ticket-app .ticket-conversation__message-text_staff {
-                    background-color: rgba(48,61,75,var(--est-background-element-opacity, .65)) !important;
+                    background-color: #303d4b !important;
                 }
                 html[data-est-background-ticket="true"][data-est-theme="dark"] #ticket-app .ticket-conversation__message-text_comment {
-                    background-color: rgba(38,61,73,var(--est-background-element-opacity, .65)) !important;
+                    background-color: #263d49 !important;
                 }
             `);
         }
@@ -3013,18 +3013,6 @@
             return this.ready;
         }
 
-        setStrength(value) {
-            this.strength = Math.min(100, Math.max(30, Number(value) || 65));
-            GM_setValue('est_custom_background_strength', this.strength);
-            if (this.enabled) {
-                const root = document.documentElement;
-                const opacity = String(this.strength / 100);
-                if (root && root.style.getPropertyValue('--est-background-element-opacity') !== opacity) {
-                    root.style.setProperty('--est-background-element-opacity', opacity);
-                }
-            }
-        }
-
         async setImage(area, file) {
             await this.ready;
             const blob = await this.prepareImage(file);
@@ -3055,14 +3043,12 @@
             if (!this.enabled) {
                 delete root.dataset.estBackgroundFilters;
                 delete root.dataset.estBackgroundTicket;
-                root.style.removeProperty('--est-background-element-opacity');
                 root.style.removeProperty('--est-background-image-filters');
                 root.style.removeProperty('--est-background-image-tickets');
                 this.refreshTargets();
                 return;
             }
 
-            root.style.setProperty('--est-background-element-opacity', String(this.strength / 100));
             for (const area of ['filters', 'tickets']) {
                 const datasetKey = area === 'filters' ? 'estBackgroundFilters' : 'estBackgroundTicket';
                 if (!this.images[area]) {
@@ -3085,18 +3071,10 @@
 
         bindSettings(page) {
             const toggle = page.querySelector('[data-est-backgrounds]');
-            const strength = page.querySelector('[data-est-background-strength]');
-            const strengthValue = page.querySelector('[data-est-background-strength-value]');
             toggle.checked = this.enabled;
-            strength.value = String(this.strength);
-            strengthValue.textContent = `${this.strength}%`;
             toggle.addEventListener('change', async () => {
                 await this.setEnabled(toggle.checked);
                 ['filters', 'tickets'].forEach(refreshStatus);
-            });
-            strength.addEventListener('input', () => {
-                this.setStrength(strength.value);
-                strengthValue.textContent = `${this.strength}%`;
             });
 
             const refreshStatus = area => {
@@ -3344,11 +3322,7 @@
                                     </div>
                                     <div class="est-settings-background-status" data-est-background-status="tickets"></div>
                                 </div>
-                                <label class="est-settings-volume">
-                                    <span>Видимость заявок и сообщений <span data-est-background-strength-value></span></span>
-                                    <input type="range" min="30" max="100" step="1" data-est-background-strength>
-                                </label>
-                                <div class="est-settings-background-note">Картинка отображается без затемнения. Ползунок меняет непрозрачность заявок и сообщений: 30% — прозрачнее, 100% — полностью непрозрачно. Изображения уменьшаются максимум до 2560 px по длинной стороне и 4 Мп, сжимаются до 2 МБ перед сохранением.</div>
+                                <div class="est-settings-background-note">Картинка отображается за интерфейсом. Интерфейс сохраняет обычные непрозрачные цвета для удобной работы. Изображения уменьшаются максимум до 2560 px по длинной стороне и 4 Мп, сжимаются до 2 МБ перед сохранением.</div>
                             </div>
                         </div>
                         <div class="est-settings-module-block" data-est-module-block>
