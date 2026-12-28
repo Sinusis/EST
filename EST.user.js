@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.9.5.8
+// @version      1.9.5.9
 // @author       https://t.me/LasqaMortale
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
@@ -443,13 +443,29 @@
                 .est-ticket-color-trigger[hidden] { display: none !important; }
                 .est-ticket-color-sidebar-trigger { display: flex !important; align-items: center !important; justify-content: center !important; width: 100% !important; min-height: 28px !important; margin: 4px 0 0 !important; padding: 4px 8px !important; box-sizing: border-box !important; }
                 .est-ticket-color-sidebar-trigger::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 7px; border: 1px solid #aeb4bc; border-radius: 50%; background: var(--est-mark-color, transparent); }
+                .est-ticket-color-sidebar-trigger.est-ticket-color-sidebar-marked { background-image: linear-gradient(90deg, var(--est-ticket-sidebar-gradient) 0%, transparent 100%) !important; color: var(--est-ticket-sidebar-text) !important; }
+                .est-ticket-color-sidebar-trigger.est-ticket-color-sidebar-marked > span { color: inherit !important; }
                 .est-ticket-color-sidebar-trigger[hidden] { display: none !important; }
                 .est-ticket-color-tab-trigger { appearance: none !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 17px !important; min-width: 17px !important; height: 17px !important; margin: 0 2px !important; padding: 0 !important; border: 1px solid #c0c4cc !important; border-radius: 4px !important; background: #fff !important; cursor: pointer !important; vertical-align: middle !important; }
                 .est-ticket-color-tab-trigger::before { content: ''; display: block; width: 8px; height: 8px; border: 1px solid #aeb4bc; border-radius: 50%; background: var(--est-mark-color, transparent); }
                 .est-ticket-color-tab-trigger:hover { border-color: #23869b !important; box-shadow: 0 0 0 2px #23869b22 !important; }
                 .est-ticket-color-tab-trigger[hidden] { display: none !important; }
                 .el-table__body tr.est-ticket-color-marked > td { background-image: linear-gradient(90deg, var(--est-ticket-mark-gradient)) !important; background-size: var(--est-ticket-mark-width) 100% !important; background-position: var(--est-ticket-mark-offset, 0px) 0 !important; background-repeat: no-repeat !important; background-origin: border-box !important; background-clip: border-box !important; }
-                .ticket-tabs .ticket-tabs__tab.est-ticket-color-tab-marked, .ticket-tabs__show-more-popper .ticket-tabs__more-tab.est-ticket-color-tab-marked { background-image: linear-gradient(90deg, var(--est-ticket-tab-gradient)) !important; background-color: transparent !important; }
+                .ticket-tabs .ticket-tabs__tab.est-ticket-color-tab-marked,
+                .ticket-tabs__show-more-popper .ticket-tabs__more-tab.est-ticket-color-tab-marked,
+                .ticket-tabs__show-more-popper .ticket-tabs__tab.est-ticket-color-tab-marked { background-image: linear-gradient(90deg, var(--est-ticket-tab-gradient)) !important; background-color: transparent !important; }
+                .ticket-tabs .ticket-tabs__tab.est-ticket-color-tab-marked,
+                .ticket-tabs .ticket-tabs__tab.est-ticket-color-tab-marked .ticket-tabs__tab-name,
+                .ticket-tabs .ticket-tabs__tab.est-ticket-color-tab-marked .ticket-tabs__tab-remove,
+                .ticket-tabs .ticket-tabs__tab.est-ticket-color-tab-marked .ticket-tabs__tab-remove i,
+                .ticket-tabs__show-more-popper .ticket-tabs__more-tab.est-ticket-color-tab-marked,
+                .ticket-tabs__show-more-popper .ticket-tabs__more-tab.est-ticket-color-tab-marked .ticket-tabs__tab-name,
+                .ticket-tabs__show-more-popper .ticket-tabs__more-tab.est-ticket-color-tab-marked .ticket-tabs__tab-remove,
+                .ticket-tabs__show-more-popper .ticket-tabs__more-tab.est-ticket-color-tab-marked .ticket-tabs__tab-remove i,
+                .ticket-tabs__show-more-popper .ticket-tabs__tab.est-ticket-color-tab-marked,
+                .ticket-tabs__show-more-popper .ticket-tabs__tab.est-ticket-color-tab-marked .ticket-tabs__tab-name,
+                .ticket-tabs__show-more-popper .ticket-tabs__tab.est-ticket-color-tab-marked .ticket-tabs__tab-remove,
+                .ticket-tabs__show-more-popper .ticket-tabs__tab.est-ticket-color-tab-marked .ticket-tabs__tab-remove i { color: var(--est-ticket-tab-text) !important; }
                 .est-ticket-color-popup { position: fixed !important; z-index: 2147483001 !important; display: flex !important; align-items: center !important; gap: 6px !important; padding: 8px !important; border: 1px solid #dcdfe6 !important; border-radius: 6px !important; background: #fff !important; box-shadow: 0 2px 12px #0002 !important; visibility: visible; }
                 .est-ticket-color-popup--tab { gap: 4px !important; padding: 5px !important; border-radius: 5px !important; }
                 .est-ticket-color-swatch { flex: none !important; width: 20px !important; height: 20px !important; padding: 0 !important; border: 1px solid #c0c4cc !important; border-radius: 5px !important; box-shadow: 0 0 0 2px #fff !important; outline: 1px solid #dcdfe6 !important; cursor: pointer !important; }
@@ -466,6 +482,10 @@
                 if (mutationsTouch(records, relevant)) this.scheduleRenderRows();
             });
             this.observer.observe(document.body, { childList: true, subtree: true });
+            this.themeObserver = new MutationObserver(records => {
+                if (records.some(record => record.attributeName === 'data-est-theme')) this.scheduleRenderRows();
+            });
+            this.themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-est-theme'] });
             window.addEventListener('resize', () => this.scheduleRenderRows(), { passive: true });
             document.addEventListener('click', event => {
                 if (!event.target.closest('.est-ticket-color-popup,.est-ticket-color-trigger,.est-ticket-color-tab-trigger,.est-ticket-color-sidebar-trigger')) this.closePopup();
@@ -558,8 +578,19 @@
                 this.openPopup(button, null, id);
             };
             if (audit.nextElementSibling !== button) audit.insertAdjacentElement('afterend', button);
-            const markColor = this.assignments[id] || 'transparent';
-            if (button.style.getPropertyValue('--est-mark-color') !== markColor) button.style.setProperty('--est-mark-color', markColor);
+            const markColor = this.enabled ? this.assignments[id] : null;
+            const rgb = markColor && this.hexToRgb(markColor);
+            if (rgb) {
+                button.classList.add('est-ticket-color-sidebar-marked');
+                button.style.setProperty('--est-mark-color', markColor);
+                button.style.setProperty('--est-ticket-sidebar-gradient', `rgba(${rgb.r},${rgb.g},${rgb.b},.38)`);
+                button.style.setProperty('--est-ticket-sidebar-text', this.getReadableTextColor(rgb, .38));
+            } else {
+                button.classList.remove('est-ticket-color-sidebar-marked');
+                button.style.removeProperty('--est-mark-color');
+                button.style.removeProperty('--est-ticket-sidebar-gradient');
+                button.style.removeProperty('--est-ticket-sidebar-text');
+            }
         }
 
         ensureTabTrigger(element, tab) {
@@ -605,6 +636,7 @@
                 if (!element || !tab || tab.type !== 'ticket') {
                     element?.classList.remove('est-ticket-color-tab-marked');
                     element?.style.removeProperty('--est-ticket-tab-gradient');
+                    element?.style.removeProperty('--est-ticket-tab-text');
                     return;
                 }
                 const color = this.enabled ? this.assignments[String(tab.id)] : null;
@@ -612,6 +644,7 @@
                 if (!rgb) {
                     element.classList.remove('est-ticket-color-tab-marked');
                     element.style.removeProperty('--est-ticket-tab-gradient');
+                    element.style.removeProperty('--est-ticket-tab-text');
                     return;
                 }
                 const alpha = this.brightness / 100;
@@ -619,6 +652,10 @@
                 const gradient = `rgba(${rgb.r},${rgb.g},${rgb.b},${alpha}) 0%, var(--est-ticket-mark-fade, #fff) 100%`;
                 if (element.style.getPropertyValue('--est-ticket-tab-gradient') !== gradient) {
                     element.style.setProperty('--est-ticket-tab-gradient', gradient);
+                }
+                const textColor = this.getReadableTextColor(rgb);
+                if (element.style.getPropertyValue('--est-ticket-tab-text') !== textColor) {
+                    element.style.setProperty('--est-ticket-tab-text', textColor);
                 }
             };
 
@@ -736,6 +773,22 @@
         hexToRgb(hex) {
             const match = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(hex);
             return match ? { r: parseInt(match[1], 16), g: parseInt(match[2], 16), b: parseInt(match[3], 16) } : null;
+        }
+
+        getReadableTextColor(rgb, opacity = this.brightness / 100) {
+            const alpha = Math.max(0, Math.min(1, opacity));
+            const base = document.documentElement.dataset.estTheme === 'dark'
+                ? { r: 32, g: 43, b: 56 }
+                : { r: 255, g: 255, b: 255 };
+            const channel = (value, background) => (value * alpha) + (background * (1 - alpha));
+            const red = channel(rgb.r, base.r) / 255;
+            const green = channel(rgb.g, base.g) / 255;
+            const blue = channel(rgb.b, base.b) / 255;
+            const linear = value => value <= .03928 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4;
+            const luminance = (linear(red) * .2126) + (linear(green) * .7152) + (linear(blue) * .0722);
+            const contrastDark = (luminance + .05) / .05;
+            const contrastLight = 1.05 / (luminance + .05);
+            return contrastDark >= contrastLight ? '#17212b' : '#f8fafc';
         }
 
         bindSettings(page) {
@@ -2439,7 +2492,7 @@
                 html[data-est-theme="dark"] .est-ticket-color-tab-trigger,
                 html[data-est-theme="dark"] .est-ticket-color-sidebar-trigger,
                 html[data-est-theme="dark"] .est-ticket-color-popup {
-                    background: var(--est-theme-raised) !important;
+                    background-color: var(--est-theme-raised) !important;
                     border-color: var(--est-theme-border-strong) !important;
                     color: var(--est-theme-text) !important;
                 }
