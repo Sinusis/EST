@@ -46,6 +46,16 @@
         return current.slice(start, newEnd);
     }
 
+    function mutationsTouch(records, selector) {
+        return records.some(record => {
+            const target = record.target.nodeType === Node.ELEMENT_NODE ? record.target : record.target.parentElement;
+            if (target?.closest(selector)) return true;
+            return [...record.addedNodes, ...record.removedNodes].some(node =>
+                node.nodeType === Node.ELEMENT_NODE && (node.matches(selector) || node.querySelector(selector))
+            );
+        });
+    }
+
     class EmojiHotbar {
         constructor() {
             const saved = GM_getValue(STORAGE_KEY, DEFAULT_EMOJIS);
@@ -440,7 +450,10 @@
         }
 
         observe() {
-            this.observer = new MutationObserver(() => this.scheduleRenderRows());
+            const relevant = '.ticket-list-column-title, .ticket-tabs, .ticket-tabs__show-more-popper';
+            this.observer = new MutationObserver(records => {
+                if (mutationsTouch(records, relevant)) this.scheduleRenderRows();
+            });
             this.observer.observe(document.body, { childList: true, subtree: true });
             window.addEventListener('resize', () => this.scheduleRenderRows(), { passive: true });
             document.addEventListener('click', event => {
@@ -527,8 +540,11 @@
                     return;
                 }
                 const alpha = this.brightness / 100;
-                element.classList.add('est-ticket-color-tab-marked');
-                element.style.setProperty('--est-ticket-tab-gradient', `rgba(${rgb.r},${rgb.g},${rgb.b},${alpha}) 0%, var(--est-ticket-mark-fade, #fff) 100%`);
+                if (!element.classList.contains('est-ticket-color-tab-marked')) element.classList.add('est-ticket-color-tab-marked');
+                const gradient = `rgba(${rgb.r},${rgb.g},${rgb.b},${alpha}) 0%, var(--est-ticket-mark-fade, #fff) 100%`;
+                if (element.style.getPropertyValue('--est-ticket-tab-gradient') !== gradient) {
+                    element.style.setProperty('--est-ticket-tab-gradient', gradient);
+                }
             };
 
             const visibleTabs = Array.isArray(vm.tabsList) ? vm.tabsList : vm.ticketTabs.slice(0, vm.maxTabs);
@@ -2216,7 +2232,10 @@
         updatePageScope() {
             const root = document.documentElement;
             if (!root) return;
-            const isFilterPage = /(?:^|\/)(?:search_filter|filter|filters)(?:\/|$)/i.test(location.pathname);
+            const pathname = location.pathname;
+            if (this.lastScopePath === pathname) return;
+            this.lastScopePath = pathname;
+            const isFilterPage = /(?:^|\/)(?:search_filter|filter|filters)(?:\/|$)/i.test(pathname);
             if (isFilterPage && root.dataset.estFilterPage !== 'true') {
                 root.dataset.estFilterPage = 'true';
             } else if (!isFilterPage && root.dataset.estFilterPage) {
@@ -2927,14 +2946,17 @@
                     button.addEventListener('click', () => this.darkTheme.setEnabled(!this.darkTheme.enabled));
                 }
                 if (button.nextElementSibling !== notifications) notifications.before(button);
-                this.syncMenuThemeToggle(button);
+                if (!button.dataset.estThemeState) this.syncMenuThemeToggle(button);
             };
 
             const mountMenuControls = () => {
                 addLink();
                 addThemeToggle();
             };
-            new MutationObserver(mountMenuControls).observe(document.body, { childList: true, subtree: true });
+            const menuSelector = '.menu__items_bottom, .profile__item[href="/ru/user_setting/search_filter/"], [data-est-settings]';
+            new MutationObserver(records => {
+                if (mutationsTouch(records, menuSelector)) mountMenuControls();
+            }).observe(document.body, { childList: true, subtree: true });
             document.addEventListener('est-theme-change', () => this.syncMenuThemeToggle());
             mountMenuControls();
         }
@@ -2942,6 +2964,8 @@
         syncMenuThemeToggle(button = document.querySelector('.menu__items_bottom [data-est-theme-toggle]')) {
             if (!button) return;
             const dark = this.darkTheme.enabled;
+            if (button.dataset.estThemeState === (dark ? 'dark' : 'light')) return;
+            button.dataset.estThemeState = dark ? 'dark' : 'light';
             const action = dark ? 'Включить светлую тему' : 'Включить тёмную тему';
             button.setAttribute('aria-label', action);
             button.setAttribute('aria-pressed', String(dark));
