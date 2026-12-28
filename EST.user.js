@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.9.5.11
+// @version      1.9.5.12
 // @author       https://t.me/LasqaMortale
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
@@ -452,9 +452,9 @@
                 .est-ticket-color-sidebar-trigger.est-ticket-color-sidebar-marked { background-image: linear-gradient(135deg, var(--est-ticket-sidebar-gradient) 0%, transparent 82%) !important; }
                 #ticket-app .ticket-modules.est-ticket-color-module-marked { background-image: linear-gradient(135deg, var(--est-ticket-module-gradient) 0%, transparent 72%) !important; }
                 .est-ticket-color-sidebar-trigger[hidden] { display: none !important; }
-                .est-ticket-color-tab-trigger { appearance: none !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 17px !important; min-width: 17px !important; height: 17px !important; margin: 0 2px !important; padding: 0 !important; border: 1px solid #c0c4cc !important; border-radius: 4px !important; background: #fff !important; cursor: pointer !important; vertical-align: middle !important; }
+                .est-ticket-color-tab-trigger { appearance: none !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 17px !important; min-width: 17px !important; height: 17px !important; margin: 0 2px !important; padding: 0 !important; border: 0 !important; border-radius: 4px !important; background: transparent !important; cursor: pointer !important; vertical-align: middle !important; box-shadow: none !important; }
                 .est-ticket-color-tab-trigger::before { content: ''; display: block; width: 8px; height: 8px; border: 1px solid #aeb4bc; border-radius: 50%; background: var(--est-mark-color, transparent); }
-                .est-ticket-color-tab-trigger:hover { border-color: #23869b !important; box-shadow: 0 0 0 2px #23869b22 !important; }
+                .est-ticket-color-tab-trigger:hover { background: rgba(35,134,155,.1) !important; }
                 .est-ticket-color-tab-trigger[hidden] { display: none !important; }
                 .el-table__body tr.est-ticket-color-marked > td { background-image: linear-gradient(90deg, var(--est-ticket-mark-gradient)) !important; background-size: var(--est-ticket-mark-width) 100% !important; background-position: var(--est-ticket-mark-offset, 0px) 0 !important; background-repeat: no-repeat !important; background-origin: border-box !important; background-clip: border-box !important; }
                 .ticket-tabs .ticket-tabs__tab.est-ticket-color-tab-marked,
@@ -595,9 +595,9 @@
             if (rgb) {
                 button.classList.add('est-ticket-color-sidebar-marked');
                 button.style.setProperty('--est-mark-color', markColor);
-                button.style.setProperty('--est-ticket-sidebar-gradient', `rgba(${rgb.r},${rgb.g},${rgb.b},.18)`);
+                button.style.setProperty('--est-ticket-sidebar-gradient', `rgba(${rgb.r},${rgb.g},${rgb.b},.28)`);
                 modules.classList.add('est-ticket-color-module-marked');
-                modules.style.setProperty('--est-ticket-module-gradient', `rgba(${rgb.r},${rgb.g},${rgb.b},.16)`);
+                modules.style.setProperty('--est-ticket-module-gradient', `rgba(${rgb.r},${rgb.g},${rgb.b},.26)`);
             } else {
                 button.classList.remove('est-ticket-color-sidebar-marked');
                 button.style.removeProperty('--est-mark-color');
@@ -2512,9 +2512,9 @@
                 html[data-est-theme="dark"] .est-ticket-color-sidebar-trigger { background-color: transparent !important; border-color: transparent !important; color: var(--est-theme-text-secondary) !important; }
                 html[data-est-theme="dark"] .est-ticket-color-sidebar-trigger:hover,
                 html[data-est-theme="dark"] .est-ticket-color-sidebar-trigger:focus-visible { background-color: rgba(117,196,244,.12) !important; border-color: var(--est-theme-link) !important; color: var(--est-theme-text) !important; }
-                html[data-est-theme="dark"] .est-ticket-color-tab-trigger { border-color: transparent !important; box-shadow: none !important; }
+                html[data-est-theme="dark"] .est-ticket-color-tab-trigger { background-color: transparent !important; border: 0 !important; box-shadow: none !important; }
                 html[data-est-theme="dark"] .est-ticket-color-tab-trigger:hover,
-                html[data-est-theme="dark"] .est-ticket-color-tab-trigger:focus-visible { border-color: var(--est-theme-link) !important; box-shadow: 0 0 0 2px rgba(117,196,244,.14) !important; }
+                html[data-est-theme="dark"] .est-ticket-color-tab-trigger:focus-visible { background-color: rgba(117,196,244,.1) !important; border: 0 !important; box-shadow: none !important; }
                 html[data-est-theme="dark"] .est-ticket-color-popup { box-shadow: 0 8px 24px rgba(0,0,0,.38) !important; }
                 html[data-est-theme="dark"] .est-ticket-color-swatch { box-shadow: 0 0 0 2px var(--est-theme-raised) !important; outline-color: var(--est-theme-border-strong) !important; }
                 html[data-est-theme="dark"] .est-ticket-color-clear { background: var(--est-theme-surface) !important; color: var(--est-theme-text-secondary) !important; border-color: var(--est-theme-border-strong) !important; }
