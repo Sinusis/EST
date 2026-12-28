@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.9.5.15
+// @version      1.9.5.16
 // @author       https://t.me/LasqaMortale
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
@@ -2771,6 +2771,29 @@
                 }
                 html[data-est-background-ticket="true"][data-est-theme="dark"] #ticket-app .ticket-conversation__message-text_comment {
                     background-color: #263d49 !important;
+                }
+                html[data-est-background-ticket="true"] #ticket-app .ticket-conversation__message-meta {
+                    display: inline-block !important;
+                    max-width: calc(100% - 16px) !important;
+                    box-sizing: border-box !important;
+                    margin-bottom: 4px !important;
+                    padding: 3px 9px !important;
+                    border: 1px solid transparent !important;
+                    border-radius: 999px !important;
+                    line-height: 15px !important;
+                    white-space: normal !important;
+                }
+                html[data-est-background-ticket="true"]:not([data-est-theme="dark"]) #ticket-app .ticket-conversation__message-meta {
+                    color: #263746 !important;
+                    background-color: #ffffff !important;
+                    border-color: #d7e1e8 !important;
+                    box-shadow: 0 1px 3px rgba(27,45,59,.12) !important;
+                }
+                html[data-est-background-ticket="true"][data-est-theme="dark"] #ticket-app .ticket-conversation__message-meta {
+                    color: #edf3f8 !important;
+                    background-color: #202b38 !important;
+                    border-color: #455668 !important;
+                    box-shadow: 0 1px 3px rgba(0,0,0,.24) !important;
                 }
             `);
         }
