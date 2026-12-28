@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.9.5.1
+// @version      1.9.5.2
 // @author       https://t.me/LasqaMortale
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
@@ -944,7 +944,7 @@
                    тема применяется к ней тем же сохранённым переключателем. */
                 html[data-est-theme="dark"] body:has(#login-app) {
                     color-scheme: dark !important;
-                    background: linear-gradient(135deg, #10252c 0%, #14222e 52%, #111923 100%) !important;
+                    background: var(--est-theme-page, #121820) !important;
                     color: #e7edf4 !important;
                 }
                 html[data-est-theme="dark"] #login-app,
