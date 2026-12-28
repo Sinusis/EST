@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.9.5.12
+// @version      1.9.5.13
 // @author       https://t.me/LasqaMortale
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
@@ -595,9 +595,9 @@
             if (rgb) {
                 button.classList.add('est-ticket-color-sidebar-marked');
                 button.style.setProperty('--est-mark-color', markColor);
-                button.style.setProperty('--est-ticket-sidebar-gradient', `rgba(${rgb.r},${rgb.g},${rgb.b},.28)`);
+                button.style.setProperty('--est-ticket-sidebar-gradient', `rgba(${rgb.r},${rgb.g},${rgb.b},.34)`);
                 modules.classList.add('est-ticket-color-module-marked');
-                modules.style.setProperty('--est-ticket-module-gradient', `rgba(${rgb.r},${rgb.g},${rgb.b},.26)`);
+                modules.style.setProperty('--est-ticket-module-gradient', `rgba(${rgb.r},${rgb.g},${rgb.b},.38)`);
             } else {
                 button.classList.remove('est-ticket-color-sidebar-marked');
                 button.style.removeProperty('--est-mark-color');
