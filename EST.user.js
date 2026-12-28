@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.9.5.13
+// @version      1.9.5.14
 // @author       https://t.me/LasqaMortale
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
@@ -1785,8 +1785,12 @@
                 html[data-est-theme="dark"] .notifications__item-detail { color: var(--est-theme-text-secondary) !important; }
                 html[data-est-theme="dark"] .notifications__item-title,
                 html[data-est-theme="dark"] .notifications__item-number { color: var(--est-theme-link) !important; }
-                html[data-est-theme="dark"] .notifications__item-time,
-                html[data-est-theme="dark"] .notifications__day { color: var(--est-theme-text-muted) !important; }
+                html[data-est-theme="dark"] .notifications__item-time { color: var(--est-theme-text-muted) !important; }
+                html[data-est-theme="dark"] .notifications__day {
+                    color: var(--est-theme-text) !important;
+                    background-color: var(--est-theme-surface) !important;
+                    border: 1px solid var(--est-theme-border) !important;
+                }
                 html[data-est-theme="dark"] .notifications__icon-button,
                 html[data-est-theme="dark"] .notifications__ghost {
                     color: var(--est-theme-text-secondary) !important;
