@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.9.5.18
+// @version      1.9.5.19
 // @author       https://t.me/LasqaMortale
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
@@ -456,6 +456,48 @@
                 .est-ticket-color-tab-trigger::before { content: ''; display: block; width: 8px; height: 8px; border: 1px solid #aeb4bc; border-radius: 50%; background: var(--est-mark-color, transparent); }
                 .est-ticket-color-tab-trigger:hover { background: rgba(35,134,155,.1) !important; }
                 .est-ticket-color-tab-trigger[hidden] { display: none !important; }
+                .ticket-tabs {
+                    --est-ticket-tab-border: #d3dde5;
+                    --est-ticket-mark-fade: #ffffff;
+                    align-items: stretch !important;
+                }
+                html[data-est-theme="dark"] .ticket-tabs {
+                    --est-ticket-tab-border: var(--est-theme-border);
+                    --est-ticket-mark-fade: var(--est-theme-raised);
+                }
+                .ticket-tabs .ticket-tabs__tab,
+                .ticket-tabs__show-more-popper .ticket-tabs__more-tab,
+                .ticket-tabs__show-more-popper .ticket-tabs__tab {
+                    box-sizing: border-box !important;
+                    height: 32px !important;
+                    min-height: 32px !important;
+                    border: 1px solid var(--est-ticket-tab-border) !important;
+                }
+                .ticket-tabs .ticket-tabs__tab {
+                    padding-left: 10px !important;
+                }
+                .ticket-tabs .ticket-tabs__tab + .ticket-tabs__tab {
+                    margin-left: -1px !important;
+                }
+                .ticket-tabs .ticket-tabs__tab.est-ticket-color-tab-marked,
+                .ticket-tabs__show-more-popper .ticket-tabs__more-tab.est-ticket-color-tab-marked,
+                .ticket-tabs__show-more-popper .ticket-tabs__tab.est-ticket-color-tab-marked {
+                    border-color: var(--est-ticket-tab-border) !important;
+                }
+                html:not([data-est-theme="dark"]) .ticket-tabs .ticket-tabs__tab_active,
+                html:not([data-est-theme="dark"]) .ticket-tabs .ticket-tabs__more-tab_active {
+                    border-color: #23869b !important;
+                }
+                html[data-est-theme="dark"] .ticket-tabs .ticket-tabs__tab_active,
+                html[data-est-theme="dark"] .ticket-tabs .ticket-tabs__more-tab_active {
+                    border-color: var(--est-theme-accent) !important;
+                }
+                .ticket-tabs .ticket-tabs__tab:focus-visible,
+                .ticket-tabs__show-more-popper .ticket-tabs__more-tab:focus-visible,
+                .ticket-tabs__show-more-popper .ticket-tabs__tab:focus-visible {
+                    outline: 2px solid #23869b !important;
+                    outline-offset: -2px !important;
+                }
                 .el-table__body tr.est-ticket-color-marked > td { background-image: linear-gradient(90deg, var(--est-ticket-mark-gradient)) !important; background-size: var(--est-ticket-mark-width) 100% !important; background-position: var(--est-ticket-mark-offset, 0px) 0 !important; background-repeat: no-repeat !important; background-origin: border-box !important; background-clip: border-box !important; }
                 .ticket-tabs .ticket-tabs__tab.est-ticket-color-tab-marked,
                 .ticket-tabs__show-more-popper .ticket-tabs__more-tab.est-ticket-color-tab-marked,
@@ -666,7 +708,7 @@
                 }
                 const alpha = this.brightness / 100;
                 if (!element.classList.contains('est-ticket-color-tab-marked')) element.classList.add('est-ticket-color-tab-marked');
-                const gradient = `rgba(${rgb.r},${rgb.g},${rgb.b},${alpha}) 0%, var(--est-ticket-mark-fade, #fff) 100%`;
+                const gradient = `rgba(${rgb.r},${rgb.g},${rgb.b},${alpha}) 0%, var(--est-ticket-mark-fade) 100%`;
                 if (element.style.getPropertyValue('--est-ticket-tab-gradient') !== gradient) {
                     element.style.setProperty('--est-ticket-tab-gradient', gradient);
                 }
