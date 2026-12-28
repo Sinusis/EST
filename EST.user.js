@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.9.5.17
+// @version      1.9.5.18
 // @author       https://t.me/LasqaMortale
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
@@ -2757,26 +2757,8 @@
                     background-position: center top !important;
                     background-attachment: scroll !important;
                 }
-                html[data-est-background-ticket="true"]:not([data-est-theme="dark"]) #ticket-app .ticket-conversation__message-text_user {
-                    background-color: #ffffff !important;
-                }
-                html[data-est-background-ticket="true"]:not([data-est-theme="dark"]) #ticket-app .ticket-conversation__message-text_staff {
-                    background-color: #ebf7fa !important;
-                }
-                html[data-est-background-ticket="true"]:not([data-est-theme="dark"]) #ticket-app .ticket-conversation__message-text_comment {
-                    background-color: #eef5f9 !important;
-                }
-                html[data-est-background-ticket="true"][data-est-theme="dark"] #ticket-app .ticket-conversation__message-text_user {
-                    background-color: #293543 !important;
-                }
-                html[data-est-background-ticket="true"][data-est-theme="dark"] #ticket-app .ticket-conversation__message-text_staff {
-                    background-color: #303d4b !important;
-                }
-                html[data-est-background-ticket="true"][data-est-theme="dark"] #ticket-app .ticket-conversation__message-text_comment {
-                    background-color: #263d49 !important;
-                }
                 html[data-est-background-ticket="true"] #ticket-app .ticket-conversation__message-meta {
-                    display: inline-block !important;
+                    display: table !important;
                     max-width: calc(100% - 16px) !important;
                     box-sizing: border-box !important;
                     margin-bottom: 4px !important;
@@ -2785,6 +2767,15 @@
                     border-radius: 999px !important;
                     line-height: 15px !important;
                     white-space: normal !important;
+                }
+                html[data-est-background-ticket="true"] #ticket-app .ticket-conversation__message-meta_staff {
+                    margin-left: auto !important;
+                    margin-right: 0 !important;
+                }
+                html[data-est-background-ticket="true"] #ticket-app .ticket-conversation__message-meta_user,
+                html[data-est-background-ticket="true"] #ticket-app .ticket-conversation__message-meta_comment {
+                    margin-left: 0 !important;
+                    margin-right: auto !important;
                 }
                 html[data-est-background-ticket="true"]:not([data-est-theme="dark"]) #ticket-app .ticket-conversation__message-meta {
                     color: #263746 !important;
