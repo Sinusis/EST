@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.9.5
+// @version      1.9.6
 // @author       https://t.me/LasqaMortale
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
@@ -940,6 +940,90 @@
             this.assistantShadowStyles = this.frameStyles.replace(/html\[data-est-theme="dark"\]/g, ':host');
             GM_addStyle(this.frameStyles);
             GM_addStyle(`
+                /* Страница входа загружается до основного интерфейса, поэтому
+                   тема применяется к ней тем же сохранённым переключателем. */
+                html[data-est-theme="dark"] body:has(#login-app) {
+                    color-scheme: dark !important;
+                    background: linear-gradient(135deg, #10252c 0%, #14222e 52%, #111923 100%) !important;
+                    color: #e7edf4 !important;
+                }
+                html[data-est-theme="dark"] #login-app,
+                html[data-est-theme="dark"] #login-app .login {
+                    color: #e7edf4 !important;
+                }
+                html[data-est-theme="dark"] #login-app .login-form {
+                    background: #19222d !important;
+                    border: 1px solid #3c4855 !important;
+                    border-radius: 8px !important;
+                    box-shadow: 0 16px 40px rgba(0,0,0,.32) !important;
+                }
+                html[data-est-theme="dark"] #login-app .login-form__header,
+                html[data-est-theme="dark"] #login-app .login-form__body,
+                html[data-est-theme="dark"] #login-app .login-form__footer {
+                    background: transparent !important;
+                    color: #e7edf4 !important;
+                }
+                html[data-est-theme="dark"] #login-app .login-form__heading,
+                html[data-est-theme="dark"] #login-app .login-form__registration {
+                    color: #e7edf4 !important;
+                }
+                html[data-est-theme="dark"] #login-app .login-form__registration span,
+                html[data-est-theme="dark"] #login-app .login-form__footer a {
+                    color: #75c4f4 !important;
+                }
+                html[data-est-theme="dark"] #login-app .el-plus-input__wrapper {
+                    background: #151d27 !important;
+                    border: 1px solid #465667 !important;
+                    box-shadow: none !important;
+                }
+                html[data-est-theme="dark"] #login-app .el-plus-input__wrapper:hover,
+                html[data-est-theme="dark"] #login-app .el-plus-input__wrapper:focus-within {
+                    border-color: #55b4cb !important;
+                    box-shadow: 0 0 0 1px #55b4cb !important;
+                }
+                html[data-est-theme="dark"] #login-app .el-plus-input__inner {
+                    color: #e7edf4 !important;
+                    background: transparent !important;
+                    caret-color: #e7edf4 !important;
+                }
+                html[data-est-theme="dark"] #login-app .el-plus-input__inner::placeholder {
+                    color: #9aa7b6 !important;
+                }
+                html[data-est-theme="dark"] #login-app .el-plus-input__prefix,
+                html[data-est-theme="dark"] #login-app .el-plus-input__suffix,
+                html[data-est-theme="dark"] #login-app .el-plus-input__icon {
+                    color: #b6c0cc !important;
+                }
+                html[data-est-theme="dark"] #login-app .el-plus-input__inner:-webkit-autofill {
+                    -webkit-text-fill-color: #e7edf4 !important;
+                    -webkit-box-shadow: 0 0 0 1000px #151d27 inset !important;
+                    caret-color: #e7edf4 !important;
+                }
+                html[data-est-theme="dark"] #login-app .login-form__remember-me,
+                html[data-est-theme="dark"] #login-app .el-plus-switch__label {
+                    color: #c4ced9 !important;
+                }
+                html[data-est-theme="dark"] #login-app .el-plus-switch__core {
+                    background: #465667 !important;
+                    border-color: #65778a !important;
+                }
+                html[data-est-theme="dark"] #login-app .el-plus-switch.is-checked .el-plus-switch__core {
+                    background: #23869b !important;
+                    border-color: #23869b !important;
+                }
+                html[data-est-theme="dark"] #login-app .el-plus-switch__action {
+                    background: #f1f5f9 !important;
+                }
+                html[data-est-theme="dark"] #login-app .el-plus-button--primary {
+                    color: #fff !important;
+                    background: #1d6e80 !important;
+                    border-color: #1d6e80 !important;
+                }
+                html[data-est-theme="dark"] #login-app .el-plus-button--primary:hover {
+                    background: #23869b !important;
+                    border-color: #23869b !important;
+                }
+
                 html[data-est-theme="dark"] {
                     color-scheme: dark !important;
                     --menu-background: #24384a !important;
