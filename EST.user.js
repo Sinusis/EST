@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.9.5.16
+// @version      1.9.5.17
 // @author       https://t.me/LasqaMortale
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
@@ -479,6 +479,9 @@
                 .est-ticket-color-popup--tab .est-ticket-color-clear { width: 16px !important; height: 16px !important; border-radius: 4px !important; }
                 .est-ticket-color-popup--tab .est-ticket-color-clear { font-size: 13px !important; line-height: 13px !important; }
                 .est-ticket-color-clear { flex: none !important; width: 20px !important; height: 20px !important; padding: 0 !important; border: 1px solid #dcdfe6 !important; border-radius: 4px !important; background: #fff !important; color: #606266 !important; font-size: 16px !important; line-height: 16px !important; cursor: pointer !important; }
+                html:not([data-est-theme="dark"]) .est-ticket-color-sidebar-trigger { border-color: #b9c6d1 !important; background-color: rgba(255,255,255,.82) !important; }
+                html:not([data-est-theme="dark"]) .est-ticket-color-sidebar-trigger::before { border-color: #708392; background: var(--est-mark-color, #e6edf2); }
+                html:not([data-est-theme="dark"]) .est-ticket-color-tab-trigger { border: 1px solid #c4d0da !important; background-color: rgba(255,255,255,.72) !important; }
             `);
         }
 
