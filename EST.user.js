@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Eddy Support Toolkit
 // @namespace    https://helpdeskeddy.com/userscripts/est
-// @version      1.9.5.7
+// @version      1.9.5.8
 // @author       https://t.me/LasqaMortale
 // @description  Toolkit and optional modules for HelpDeskEddy.
 // @homepageURL  https://github.com/Sinusis/EST
@@ -441,23 +441,34 @@
                 .est-ticket-color-trigger::before { content: ''; display: block; width: 8px; height: 8px; box-sizing: border-box; border: 1px solid #aeb4bc; border-radius: 50%; background: var(--est-mark-color, transparent); }
                 .est-ticket-color-trigger:hover { border-color: #23869b !important; box-shadow: 0 0 0 2px #23869b22 !important; }
                 .est-ticket-color-trigger[hidden] { display: none !important; }
+                .est-ticket-color-sidebar-trigger { display: flex !important; align-items: center !important; justify-content: center !important; width: 100% !important; min-height: 28px !important; margin: 4px 0 0 !important; padding: 4px 8px !important; box-sizing: border-box !important; }
+                .est-ticket-color-sidebar-trigger::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 7px; border: 1px solid #aeb4bc; border-radius: 50%; background: var(--est-mark-color, transparent); }
+                .est-ticket-color-sidebar-trigger[hidden] { display: none !important; }
+                .est-ticket-color-tab-trigger { appearance: none !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 17px !important; min-width: 17px !important; height: 17px !important; margin: 0 2px !important; padding: 0 !important; border: 1px solid #c0c4cc !important; border-radius: 4px !important; background: #fff !important; cursor: pointer !important; vertical-align: middle !important; }
+                .est-ticket-color-tab-trigger::before { content: ''; display: block; width: 8px; height: 8px; border: 1px solid #aeb4bc; border-radius: 50%; background: var(--est-mark-color, transparent); }
+                .est-ticket-color-tab-trigger:hover { border-color: #23869b !important; box-shadow: 0 0 0 2px #23869b22 !important; }
+                .est-ticket-color-tab-trigger[hidden] { display: none !important; }
                 .el-table__body tr.est-ticket-color-marked > td { background-image: linear-gradient(90deg, var(--est-ticket-mark-gradient)) !important; background-size: var(--est-ticket-mark-width) 100% !important; background-position: var(--est-ticket-mark-offset, 0px) 0 !important; background-repeat: no-repeat !important; background-origin: border-box !important; background-clip: border-box !important; }
                 .ticket-tabs .ticket-tabs__tab.est-ticket-color-tab-marked, .ticket-tabs__show-more-popper .ticket-tabs__more-tab.est-ticket-color-tab-marked { background-image: linear-gradient(90deg, var(--est-ticket-tab-gradient)) !important; background-color: transparent !important; }
                 .est-ticket-color-popup { position: fixed !important; z-index: 2147483001 !important; display: flex !important; align-items: center !important; gap: 6px !important; padding: 8px !important; border: 1px solid #dcdfe6 !important; border-radius: 6px !important; background: #fff !important; box-shadow: 0 2px 12px #0002 !important; visibility: visible; }
+                .est-ticket-color-popup--tab { gap: 4px !important; padding: 5px !important; border-radius: 5px !important; }
                 .est-ticket-color-swatch { flex: none !important; width: 20px !important; height: 20px !important; padding: 0 !important; border: 1px solid #c0c4cc !important; border-radius: 5px !important; box-shadow: 0 0 0 2px #fff !important; outline: 1px solid #dcdfe6 !important; cursor: pointer !important; }
+                .est-ticket-color-popup--tab .est-ticket-color-swatch,
+                .est-ticket-color-popup--tab .est-ticket-color-clear { width: 16px !important; height: 16px !important; border-radius: 4px !important; }
+                .est-ticket-color-popup--tab .est-ticket-color-clear { font-size: 13px !important; line-height: 13px !important; }
                 .est-ticket-color-clear { flex: none !important; width: 20px !important; height: 20px !important; padding: 0 !important; border: 1px solid #dcdfe6 !important; border-radius: 4px !important; background: #fff !important; color: #606266 !important; font-size: 16px !important; line-height: 16px !important; cursor: pointer !important; }
             `);
         }
 
         observe() {
-            const relevant = '.ticket-list-column-title, .ticket-tabs, .ticket-tabs__show-more-popper';
+            const relevant = '.ticket-list-column-title, .ticket-tabs, .ticket-tabs__show-more-popper, .ticket-audit';
             this.observer = new MutationObserver(records => {
                 if (mutationsTouch(records, relevant)) this.scheduleRenderRows();
             });
             this.observer.observe(document.body, { childList: true, subtree: true });
             window.addEventListener('resize', () => this.scheduleRenderRows(), { passive: true });
             document.addEventListener('click', event => {
-                if (!event.target.closest('.est-ticket-color-popup,.est-ticket-color-trigger')) this.closePopup();
+                if (!event.target.closest('.est-ticket-color-popup,.est-ticket-color-trigger,.est-ticket-color-tab-trigger,.est-ticket-color-sidebar-trigger')) this.closePopup();
             });
             this.renderRows();
         }
@@ -518,6 +529,69 @@
                 this.applyRow(row, id);
             }
             this.renderTabs();
+            this.renderTicketSidebar();
+        }
+
+        getCurrentTicketId() {
+            return location.pathname.match(/\/ticket\/(\d+)/)?.[1] || null;
+        }
+
+        renderTicketSidebar() {
+            const audit = document.querySelector('#ticket-app .ticket-audit');
+            const id = this.getCurrentTicketId();
+            let button = document.querySelector('#ticket-app .est-ticket-color-sidebar-trigger');
+            if (!audit || !id || !this.enabled) {
+                button?.remove();
+                return;
+            }
+            if (!button) {
+                button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'el-button el-button--default el-button--mini est-ticket-color-sidebar-trigger';
+                button.title = 'Цветовая метка заявки';
+                button.setAttribute('aria-label', 'Цветовая метка заявки');
+                button.innerHTML = '<span>Цвет заявки</span>';
+            }
+            button.onclick = event => {
+                event.preventDefault();
+                event.stopPropagation();
+                this.openPopup(button, null, id);
+            };
+            if (audit.nextElementSibling !== button) audit.insertAdjacentElement('afterend', button);
+            const markColor = this.assignments[id] || 'transparent';
+            if (button.style.getPropertyValue('--est-mark-color') !== markColor) button.style.setProperty('--est-mark-color', markColor);
+        }
+
+        ensureTabTrigger(element, tab) {
+            if (!element) return;
+            let button = element.querySelector('.est-ticket-color-tab-trigger');
+            if (!tab || tab.type !== 'ticket' || !tab.id) {
+                button?.remove();
+                return;
+            }
+            if (!button) {
+                button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'est-ticket-color-tab-trigger';
+                button.title = 'Цветовая метка заявки';
+                button.setAttribute('aria-label', 'Цветовая метка заявки');
+                button.innerHTML = '';
+            }
+            const ticketId = String(tab.id);
+            button.onclick = event => {
+                event.preventDefault();
+                event.stopPropagation();
+                this.openPopup(button, null, ticketId, { direction: 'down', compact: true });
+            };
+            const remove = element.querySelector('.ticket-tabs__tab-remove');
+            if (remove) {
+                if (remove.previousElementSibling !== button) remove.before(button);
+            } else if (button.parentElement !== element) {
+                element.append(button);
+            }
+            button.hidden = !this.enabled;
+            const markColor = this.assignments[ticketId] || 'transparent';
+            if (button.style.getPropertyValue('--est-mark-color') !== markColor) button.style.setProperty('--est-mark-color', markColor);
         }
 
         renderTabs() {
@@ -527,6 +601,7 @@
             if (!vm) return;
 
             const paintTab = (element, tab) => {
+                this.ensureTabTrigger(element, tab);
                 if (!element || !tab || tab.type !== 'ticket') {
                     element?.classList.remove('est-ticket-color-tab-marked');
                     element?.style.removeProperty('--est-ticket-tab-gradient');
@@ -552,7 +627,7 @@
             visibleElements.forEach((element, index) => paintTab(element, visibleTabs[index]));
 
             const overflowTabs = Array.isArray(vm.overflowTabs) ? vm.overflowTabs : vm.ticketTabs.slice(visibleTabs.length);
-            const overflowElements = document.querySelectorAll('.ticket-tabs__show-more-popper .ticket-tabs__more-tab');
+            const overflowElements = document.querySelectorAll('.ticket-tabs__show-more-popper .ticket-tabs__more-tab, .ticket-tabs__show-more-popper .ticket-tabs__tab');
             Array.from(overflowElements).forEach((element, index) => paintTab(element, overflowTabs[index]));
         }
 
@@ -589,10 +664,10 @@
             }
         }
 
-        openPopup(button, row, id) {
+        openPopup(button, row, id, options = {}) {
             this.closePopup();
             const popup = document.createElement('div');
-            popup.className = 'est-ticket-color-popup';
+            popup.className = `est-ticket-color-popup${options.compact ? ' est-ticket-color-popup--tab' : ''}`;
             popup.setAttribute('role', 'menu');
             const rect = button.getBoundingClientRect();
             popup.style.visibility = 'hidden';
@@ -630,13 +705,23 @@
             const popupRect = popup.getBoundingClientRect();
             const gap = 8;
             const margin = 8;
-            const leftCandidate = rect.left - popupRect.width - gap;
-            const rightCandidate = rect.right + gap;
-            const left = leftCandidate >= margin
-                ? leftCandidate
-                : Math.min(rightCandidate, innerWidth - popupRect.width - margin);
-            const top = Math.max(margin, Math.min(innerHeight - popupRect.height - margin,
-                rect.top + (rect.height - popupRect.height) / 2));
+            let left;
+            let top;
+            if (options.direction === 'down') {
+                left = Math.max(margin, Math.min(innerWidth - popupRect.width - margin, rect.left));
+                const below = rect.bottom + gap;
+                top = below + popupRect.height <= innerHeight - margin
+                    ? below
+                    : Math.max(margin, rect.top - popupRect.height - gap);
+            } else {
+                const leftCandidate = rect.left - popupRect.width - gap;
+                const rightCandidate = rect.right + gap;
+                left = leftCandidate >= margin
+                    ? leftCandidate
+                    : Math.min(rightCandidate, innerWidth - popupRect.width - margin);
+                top = Math.max(margin, Math.min(innerHeight - popupRect.height - margin,
+                    rect.top + (rect.height - popupRect.height) / 2));
+            }
             popup.style.left = `${Math.max(margin, left)}px`;
             popup.style.top = `${top}px`;
             popup.style.visibility = '';
@@ -2351,6 +2436,8 @@
                 html[data-est-theme="dark"] .est-ticket-color-plus:hover { color: var(--est-theme-link) !important; border-color: var(--est-theme-link) !important; }
                 html[data-est-theme="dark"] .est-settings-toggle::after { background: #f1f5f9 !important; }
                 html[data-est-theme="dark"] .est-ticket-color-trigger,
+                html[data-est-theme="dark"] .est-ticket-color-tab-trigger,
+                html[data-est-theme="dark"] .est-ticket-color-sidebar-trigger,
                 html[data-est-theme="dark"] .est-ticket-color-popup {
                     background: var(--est-theme-raised) !important;
                     border-color: var(--est-theme-border-strong) !important;
